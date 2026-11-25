@@ -1,0 +1,29 @@
+import { z } from 'zod'
+import type { InstalledPackage } from '../types.ts'
+
+const lockedPackage = z.object({ name: z.string(), version: z.string() })
+const composerLock = z.object({
+  'packages': z.array(lockedPackage),
+  'packages-dev': z.array(lockedPackage).nullish(),
+})
+
+const toInstalled = (list: z.infer<typeof lockedPackage>[], dev: boolean): InstalledPackage[] =>
+  list.map(({ name, version }) => ({ ecosystem: 'Packagist', name: name.toLowerCase(), version, dev }))
+
+export function parseComposerLock(content: string): InstalledPackage[] {
+  const lock = composerLock.parse(JSON.parse(content))
+  return [...toInstalled(lock.packages, false), ...toInstalled(lock['packages-dev'] ?? [], true)]
+}
+
+const idList = z.union([z.array(z.string()), z.record(z.string(), z.unknown()).transform(Object.keys)]).optional()
+const composerJson = z.object({
+  config: z.object({
+    policy: z.object({ advisories: z.object({ 'ignore-id': idList }).optional() }).optional(),
+    audit: z.object({ ignore: idList }).optional(),
+  }).optional(),
+})
+
+export function parseComposerIgnores(content: string): string[] {
+  const { config } = composerJson.parse(JSON.parse(content))
+  return config?.policy?.advisories?.['ignore-id'] ?? config?.audit?.ignore ?? []
+}
