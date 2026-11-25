@@ -7,14 +7,14 @@ Status: public beta. The format may change until 1.0. Provided without warranty,
 ## Check a project
 
 ```sh
-BOTE_URL=https://<your-bote-server> npx @knecht-works/bote check
+npx @knecht-works/bote check
 ```
 
 Reads `composer.lock` and `package-lock.json` in the current directory, downloads the notices once, matches locally and exits with `1` when a finding reaches the chosen severity.
 
 | Option | Meaning |
 |---|---|
-| `--url <url>` | Bote server, defaults to `$BOTE_URL` |
+| `--url <url>` | Bote server, defaults to `$BOTE_URL` or `https://bote.knecht.works` |
 | `--fail-on <level>` | `critical`, `high` (default), `moderate`, `low` |
 | `--signals <mode>` | Release signals to show: `high` (default), `all`, `none` |
 | `--cache-dir <dir>` | Keep downloaded notices between runs |
@@ -28,11 +28,10 @@ Ids listed in `config.policy.advisories.ignore-id` or `config.audit.ignore` of y
 import { loadNotices, match, parseLockfile, subscribe } from '@knecht-works/bote'
 
 const packages = parseLockfile('composer.lock', lockfileContent)
-const notices = await loadNotices({ baseUrl })
+const notices = await loadNotices()
 const { findings, skipped } = match(packages, notices)
 
 subscribe({
-  baseUrl,
   since: lastSeenSeq,
   onNotice: notice => recheckProjectsUsing(notice),
   onError: error => console.error(error),
@@ -43,7 +42,7 @@ A notice is either an advisory (a confirmed vulnerability with an id) or a relea
 
 ## HTTP interface
 
-All routes are read-only. There are no accounts, keys or cookies.
+The public server is `https://bote.knecht.works`. All routes are read-only. There are no accounts, keys or cookies.
 
 | Route | Content |
 |---|---|

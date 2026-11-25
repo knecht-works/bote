@@ -111,12 +111,18 @@ describe('client against a running server', () => {
     expect(requests.map(request => request.status)).toEqual([200, 304])
   })
 
-  it('fails instead of returning nothing when no server is known or it answers with an error', async () => {
+  it('fails instead of returning nothing when the server answers with an error', async () => {
     await expect(loadNotices({ baseUrl: `${baseUrl}/missing` })).rejects.toThrow('failed with 404')
-    const previous = process.env.BOTE_URL
-    delete process.env.BOTE_URL
-    await expect(loadNotices()).rejects.toThrow('No Bote server given')
-    if (previous !== undefined) process.env.BOTE_URL = previous
+  })
+
+  it('asks the public server unless told otherwise', async () => {
+    const asked: string[] = []
+    const fetchStub = (async (url: string) => {
+      asked.push(url)
+      return Response.json({ notices: [] })
+    }) as typeof fetch
+    await loadNotices({ ecosystems: ['npm'], fetch: fetchStub })
+    expect(asked).toEqual(['https://bote.knecht.works/v1/notices/npm.json'])
   })
 
   it('delivers missed and new notices to a subscriber', async () => {

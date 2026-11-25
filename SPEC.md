@@ -392,7 +392,7 @@ type MatchResult = {
 ```
 
 - `match()` ist rein und synchron.
-- `loadNotices` und `subscribe` brauchen `baseUrl` oder die Umgebungsvariable `BOTE_URL`. Einen eingebauten Standard gibt es erst, wenn die Domain feststeht.
+- Der öffentliche Server ist `https://bote.knecht.works`. `loadNotices`, `subscribe` und das CLI nutzen ihn als Standard, überschreibbar mit `baseUrl` oder der Umgebungsvariable `BOTE_URL`.
 - `subscribe` nimmt zusätzlich `generation` (die zuletzt gesehene Kennung) und `onState` (liefert Kennung und `seq` bei jedem Verbindungsaufbau), damit ein Consumer seinen Sync-Stand speichern kann.
 - `subscribe` verbindet sich nach Abbruch selbst neu und holt über `Last-Event-ID` nach. Erkennt es einen Neuaufbau des Servers (andere Generationskennung oder kleinere `seq`), meldet es das über `onError` und liefert alle Notices erneut.
 - `parseComposerIgnores` liest `config.policy.advisories.ignore-id` (Composer 2.10) und als Fallback `config.audit.ignore`. Der Abgleich läuft gegen alle IDs einer Notice. Das genaue Format des neuen Schlüssels ist noch per Fixture zu prüfen.
@@ -518,7 +518,7 @@ Offen:
 - `CHANGELOG.md` von Statamic: trägt keine einheitliche Sicherheitskennzeichnung (geprüft am 2026-11-25), deshalb gibt es dafür kein Muster und kein Release Signal.
 - Releases-API als Fallback und die Seite mit allen Quellen und Lizenzen.
 - Vergleich mit `composer audit` und `npm audit` als automatischer Test (bisher nur der Bericht `npm run report -- <Projektordner>`).
-- Betrieb: VM, Domain, Sentry-Projekt mit Cron- und Uptime-Monitor, GitHub-Token.
+- Betrieb: VM, DNS-Eintrag für `bote.knecht.works`, Sentry-Projekt mit Cron- und Uptime-Monitor, GitHub-Token.
 - npm-Veröffentlichung der Bibliothek.
 
 ## 14. Tests und Fixtures

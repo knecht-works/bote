@@ -10,7 +10,7 @@ import type { MatchResult, Severity } from './types.ts'
 
 const USAGE = `Usage: bote check [dir] [options]
 
-  --url <url>         Bote server, defaults to $BOTE_URL
+  --url <url>         Bote server, defaults to $BOTE_URL or https://bote.knecht.works
   --fail-on <level>   Exit with 1 from this severity: critical, high, moderate, low (default high)
   --signals <mode>    Release signals to show: high, all, none (default high)
   --cache-dir <dir>   Keep downloaded notices between runs

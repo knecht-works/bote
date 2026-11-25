@@ -6,10 +6,10 @@ export type LoadOptions = { baseUrl?: string; ecosystems?: Ecosystem[]; cacheDir
 
 type Cached = { etag: string; notices: Notice[] }
 
+export const DEFAULT_BASE_URL = 'https://bote.knecht.works'
+
 export function resolveBaseUrl(baseUrl: string | undefined): string {
-  const url = baseUrl ?? process.env.BOTE_URL
-  if (!url) throw new Error('No Bote server given. Pass baseUrl or set BOTE_URL.')
-  return url.replace(/\/+$/, '')
+  return (baseUrl || process.env.BOTE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '')
 }
 
 async function readCache(path: string): Promise<Cached | null> {
