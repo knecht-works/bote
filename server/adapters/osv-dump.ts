@@ -1,10 +1,10 @@
 import { z } from 'zod'
-import type { Adapter, Http, SourceAdvisory } from '../types.ts'
+import { fetchAll } from '../http-client.ts'
+import type { Adapter, SourceAdvisory } from '../types.ts'
 
 export type OsvDumpConfig = { ecosystem: 'Packagist' | 'npm'; idPrefixes: string[] }
 
 const BASE = 'https://osv-vulnerabilities.storage.googleapis.com'
-const CONCURRENCY = 16
 
 const event = z.object({ introduced: z.string().optional(), fixed: z.string().optional(), last_affected: z.string().optional() })
 const payloadSchema = z.array(z.object({
@@ -53,20 +53,6 @@ function toConstraints(affected: OsvAffected): { affected: string | null; patche
   return { affected: intervals.join(' || ') || null, patched: fixed.join(', ') || null }
 }
 
-async function fetchRecords(http: Http, urls: string[]): Promise<unknown[]> {
-  const records: unknown[] = Array.from({ length: urls.length })
-  let next = 0
-  await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
-    while (next < urls.length) {
-      const index = next++
-      const response = await http.get(urls[index]!)
-      if (response === null) throw new Error(`Unexpected 304 for ${urls[index]}`)
-      records[index] = JSON.parse(response.body)
-    }
-  }))
-  return records
-}
-
 export const osvDump: Adapter<OsvDumpConfig> = {
   type: 'osv',
 
@@ -90,7 +76,8 @@ export const osvDump: Adapter<OsvDumpConfig> = {
     }
     if (newest === null) throw new Error(`OSV change list for ${ecosystem} is empty`)
 
-    const payload = await fetchRecords(http, ids.map(id => `${BASE}/${ecosystem}/${id}.json`))
+    const bodies = await fetchAll(http, ids.map(id => `${BASE}/${ecosystem}/${id}.json`))
+    const payload = bodies.map(body => JSON.parse(body) as unknown)
     return { payload, cursor: newest }
   },
 

@@ -182,6 +182,12 @@ describe('buildNotices', () => {
     expect(buildNotices([signal()], sources).notices[0]!.id).toBe(notices[0]!.id)
   })
 
+  it('records a release signal whose package could not be determined instead of dropping it silently', () => {
+    const { notices, issues } = buildNotices([signal({ sourceId: 'https://plugins.craftcms.com/saml-sp@5.2.8', packages: [] })], sources)
+    expect(notices).toEqual([])
+    expect(issues.map(issue => issue.code)).toEqual(['no_affected_package'])
+  })
+
   it('keeps a release signal next to an advisory and links the advisory with the same fix version', () => {
     const { notices } = buildNotices([signal(), vendor()], sources)
     expect(notices.map(notice => notice.kind).toSorted()).toEqual(['advisory', 'release_signal'])

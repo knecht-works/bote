@@ -1,6 +1,6 @@
 # Bote
 
-Security notices for PHP and Node web stacks. Bote collects advisories straight from vendors (GitHub repository advisories, changelogs, Kirby's security feed) and from OSV, merges them into one data set, and serves it read-only. Matching against your lockfiles always happens on your side: the server never learns which packages you use.
+Security notices for PHP and Node web stacks. Bote collects advisories straight from vendors (GitHub repository advisories, changelogs, Craft's critical release feed for all plugins, Kirby's security feed) and from OSV, merges them into one data set, and serves it read-only. Matching against your lockfiles always happens on your side: the server never learns which packages you use.
 
 Status: public beta. The format may change until 1.0. Provided without warranty, it is no substitute for your own review.
 

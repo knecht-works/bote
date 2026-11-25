@@ -4,6 +4,20 @@ import type { Http } from './types.ts'
 const USER_AGENT = 'bote (+https://github.com/knecht-works/bote)'
 const ATTEMPTS = 4
 
+export async function fetchAll(http: Http, urls: string[], concurrency = 16): Promise<string[]> {
+  const bodies: string[] = Array.from({ length: urls.length })
+  let next = 0
+  await Promise.all(Array.from({ length: concurrency }, async () => {
+    while (next < urls.length) {
+      const index = next++
+      const response = await http.get(urls[index]!)
+      if (response === null) throw new Error(`Unexpected 304 for ${urls[index]}`)
+      bodies[index] = response.body
+    }
+  }))
+  return bodies
+}
+
 export type EtagHttp = Http & { newEtags: Map<string, string> }
 
 export function createHttp(etags: ReadonlyMap<string, string>, options: { fetch?: typeof fetch } = {}): EtagHttp {

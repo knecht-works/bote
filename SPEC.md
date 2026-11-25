@@ -169,7 +169,9 @@ Bei sehr vielen Repos gibt es Stufen: wichtige alle 5 Minuten, der lange Rest st
 
 **Craft-Feeds:** `https://feeds.craftcms.com/critical.atom` listet Releases mit `[CRITICAL]`-Markierung für Craft und alle Plugins, auch solche ohne öffentliches Repo. Ergibt Release-Signale mit `critical`.
 - Enthält nur die letzten 20 Einträge, also stündlich oder öfter abrufen, damit nichts durchrutscht.
-- Der Titel trägt den Anzeigenamen ("SEOmatic 5.1.23"), nicht den Composer-Namen. Der Link zeigt auf `plugins.craftcms.com/<handle>`. Die Zuordnung Handle → Composer-Paket kommt aus der Plugin-Store-API.
+- Der Titel trägt den Anzeigenamen ("SEOmatic 5.1.23"), nicht den Composer-Namen. Der Link zeigt auf `plugins.craftcms.com/<handle>`. Die Zuordnung Handle → Composer-Paket kommt aus Packagist: `packages/list.json?type=craft-plugin` nennt alle Plugin-Pakete, `extra.handle` in den Paket-Metadaten das Handle. Die Zuordnung liegt im Cursor der Source, nachgeschlagen werden nur neue Pakete (erster Lauf rund 9 Sekunden, danach unter einer Sekunde).
+- Forks tragen das Handle des Originals. Es zählt deshalb nur ein Paket, das die gemeldete Version tatsächlich veröffentlicht hat. Bleibt kein oder mehr als ein Paket übrig, entsteht keine Notice, sondern der Fehler `no_affected_package`.
+- Der `sourceId` ist `paket@version` wie beim Changelog, damit beide Quellen für Craft selbst eine einzige Notice ergeben.
 - Kein ETag in der Antwort (geprüft am 2026-11-25).
 - Der Inhalt ist Changelog-Text des Vendors und wird nicht übernommen.
 - `releases.atom`, `new.atom` und `cms.atom` existieren ebenfalls. `releases.atom` könnte Changelog-Signale für alle Plugins mit einem einzigen Abruf liefern. In Inkrement 1 prüfen.
@@ -509,12 +511,12 @@ Später und optional: nächtlicher Export im OSV-Format in ein Git-Repo, als Gru
 
 ### Stand der Umsetzung (2026-11-25)
 
-Gebaut und getestet: Inkremente 0 bis 4 sowie das CLI aus 5. Gemessen im Live-Lauf: 14.400 Notices aus 22 Quellen, 99,93 % der Ranges lesbar (11 unlesbar), 1064 Vendor-Einträge zu 98,2 % lesbar.
+Gebaut und getestet: Inkremente 0 bis 4 sowie das CLI aus 5. Gemessen im Live-Lauf: 14.400 Notices aus 21 Quellen (seither kam der Craft-Critical-Feed als 22. dazu), 99,93 % der Ranges lesbar (11 unlesbar), 1064 Vendor-Einträge zu 98,2 % lesbar.
 
 Offen:
 
 - Knecht-Integration (in knecht-cloud).
-- Inkrement 6: Drupal, TYPO3, Craft-Plugin-Discovery, `feeds.craftcms.com`.
+- Inkrement 6: Drupal, TYPO3, Repo-Advisories aller Craft-Plugins. Der Critical-Feed läuft (am 2026-11-25 alle 20 Einträge einem Paket zugeordnet).
 - `CHANGELOG.md` von Statamic: trägt keine einheitliche Sicherheitskennzeichnung (geprüft am 2026-11-25), deshalb gibt es dafür kein Muster und kein Release Signal.
 - Releases-API als Fallback und die Seite mit allen Quellen und Lizenzen.
 - Vergleich mit `composer audit` und `npm audit` als automatischer Test (bisher nur der Bericht `npm run report -- <Projektordner>`).

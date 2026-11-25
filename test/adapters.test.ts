@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { changelog } from '../server/adapters/changelog.ts'
+import { craftCriticalFeed } from '../server/adapters/craft-critical-feed.ts'
 import { githubAdvisories } from '../server/adapters/github-advisories.ts'
 import { kirbySecurity } from '../server/adapters/kirby-security.ts'
 import { osvDump } from '../server/adapters/osv-dump.ts'
@@ -83,6 +84,59 @@ describe('changelog adapter', () => {
 
   it('fails loudly when the file no longer looks like a changelog', () => {
     expect(() => changelog.parse('<html>404</html>', config)).toThrow('No dated release headings')
+  })
+})
+
+describe('craft-critical-feed adapter', () => {
+  const candidates = {
+    'seomatic': { 'nystudio107/craft-seomatic': ['5.1.24', '5.1.23'], 'someone/seomatic-fork': ['5.1.20'] },
+    'clicky-analytics': { 'vendor/clicky': ['v1.1.0'], 'other/clicky': ['1.1.0'] },
+  }
+  const signals = craftCriticalFeed.parse({ feed: fixture('craft-critical.atom'), candidates }, {})
+  const bySource = (id: string) => signals.find(signal => signal.sourceId === id)
+
+  it('maps a plugin release to its Composer package through the plugin handle', () => {
+    expect(bySource('nystudio107/craft-seomatic@5.1.23')).toEqual({
+      sourceId: 'nystudio107/craft-seomatic@5.1.23',
+      kind: 'release_signal',
+      packages: [{ ecosystem: 'Packagist', name: 'nystudio107/craft-seomatic', affected: null, patched: '5.1.23' }],
+      severity: 'critical',
+      ids: [],
+      cwes: [],
+      title: null,
+      url: 'https://plugins.craftcms.com/seomatic',
+      publishedAt: '2026-11-23T20:26:50+00:00',
+      updatedAt: null,
+      withdrawnAt: null,
+    })
+  })
+
+  it('names Craft itself the same way as the changelog, so both become one notice', () => {
+    expect(bySource('craftcms/cms@5.11.2')?.packages).toEqual([{ ecosystem: 'Packagist', name: 'craftcms/cms', affected: null, patched: '5.11.2' }])
+  })
+
+  it('keeps a release without a package when the handle is unknown or fits several packages', () => {
+    expect(bySource('https://plugins.craftcms.com/saml-sp@5.2.8')?.packages).toEqual([])
+    expect(bySource('https://plugins.craftcms.com/clicky-analytics@1.1.0')?.packages).toEqual([])
+    expect(signals).toHaveLength(4)
+  })
+
+  it('fails loudly when the feed changes its shape', () => {
+    expect(() => craftCriticalFeed.parse({ feed: '<feed></feed>', candidates: {} }, {})).toThrow('no entries')
+    expect(() => craftCriticalFeed.parse({ feed: '<entry><title>SEOmatic 5.1.23</title><link rel="alternate" href="x"/></entry>', candidates: {} }, {})).toThrow('Unexpected title')
+  })
+
+  it('looks up only packages it has not seen and remembers their handles', async () => {
+    const http = fakeHttp({
+      'https://feeds.craftcms.com/critical.atom': { body: fixture('craft-critical.atom') },
+      'https://packagist.org/packages/list.json?type=craft-plugin': { body: '{"packageNames":["nystudio107/craft-seomatic","known/plugin","new/plugin"]}' },
+      'https://repo.packagist.org/p2/new/plugin.json': { body: '{"packages":{"new/plugin":[{"version":"1.0.0","extra":{"handle":"new-plugin"}}]}}' },
+      'https://repo.packagist.org/p2/nystudio107/craft-seomatic.json': { body: '{"packages":{"nystudio107/craft-seomatic":[{"version":"5.1.23","extra":{"handle":"seomatic"}}]}}' },
+    })
+    const fetched = await craftCriticalFeed.fetch({}, { http, cursor: '{"nystudio107/craft-seomatic":"seomatic","known/plugin":null}' })
+    expect(JSON.parse(fetched!.cursor!)).toEqual({ 'nystudio107/craft-seomatic': 'seomatic', 'known/plugin': null, 'new/plugin': 'new-plugin' })
+    expect((fetched!.payload as { candidates: unknown }).candidates).toEqual({ seomatic: { 'nystudio107/craft-seomatic': ['5.1.23'] } })
+    expect(http.requested).not.toContain('https://repo.packagist.org/p2/known/plugin.json')
   })
 })
 

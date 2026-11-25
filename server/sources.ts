@@ -1,4 +1,5 @@
 import { changelog } from './adapters/changelog.ts'
+import { craftCriticalFeed } from './adapters/craft-critical-feed.ts'
 import { githubAdvisories } from './adapters/github-advisories.ts'
 import { kirbySecurity } from './adapters/kirby-security.ts'
 import { osvDump } from './adapters/osv-dump.ts'
@@ -39,6 +40,8 @@ export function createSources(env: Record<string, string | undefined>): Source[]
       { repo: 'craftcms/cms', branch, path: 'CHANGELOG.md', ecosystem: 'Packagist', package: 'craftcms/cms', pattern: 'craft' },
       { ...vendor, id: `changelog:craftcms/cms@${branch}`, minIntervalMinutes: 60 },
     )),
+    // The feed only holds the latest 20 releases, so it is no snapshot and runs often enough to miss none.
+    defineSource(craftCriticalFeed, {}, { id: 'craft-critical-feed', vendor: true, license: VENDOR_LICENSE, snapshot: false, minIntervalMinutes: 30 }),
     ...(['Packagist', 'npm'] as const).map(ecosystem => defineSource(
       osvDump,
       { ecosystem, idPrefixes: ['GHSA-'] },

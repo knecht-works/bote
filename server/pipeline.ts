@@ -206,7 +206,10 @@ function buildSignal({ source, advisory, firstSeenAt }: Contribution, sources: M
       patched: comparable ? [version] : [],
     })
   }
-  if (affected.length === 0) return null
+  if (affected.length === 0) {
+    if (advisory.packages.length === 0) issues.push({ source, noticeId: id, code: 'no_affected_package', raw: `${advisory.sourceId} ${advisory.url}` })
+    return null
+  }
 
   const severity = mapSeverity(advisory.severity)
   const published = advisory.publishedAt ?? firstSeenAt
