@@ -25,9 +25,9 @@ const advisoryRepos = [
   'vercel/next.js',
   'vitejs/vite',
   'nitrojs/nitro',
-  'unjs/h3',
+  'h3js/h3',
   'vuejs/core',
-  'facebook/react',
+  'react/react',
 ]
 
 const registries: Record<string, GithubDiscoveredConfig['registry']> = {
