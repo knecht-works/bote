@@ -1,0 +1,50 @@
+{
+  "name": "@knecht-works/bote",
+  "version": "0.0.0",
+  "description": "Security notices for PHP and Node web stacks, collected from vendors and OSV, matched locally against your lockfiles.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/knecht-works/bote.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "bin": {
+    "bote": "dist/src/cli.js"
+  },
+  "files": [
+    "dist/src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "test": "vitest run",
+    "server": "node server/main.ts",
+    "report": "node scripts/report.ts"
+  },
+  "dependencies": {
+    "semver": "^7.8.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@sentry/node": "^11.17.0",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^24.19.3",
+    "@types/semver": "^7.8.0",
+    "better-sqlite3": "^13.2.0",
+    "croner": "^11.0.1",
+    "h3": "^2.0.8",
+    "oxlint": "^1.95.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  }
+}
