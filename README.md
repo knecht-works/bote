@@ -1,6 +1,6 @@
 # Bote
 
-Security notices for PHP and Node web stacks. Bote collects advisories straight from vendors (GitHub repository advisories, changelogs, Craft's critical release feed for all plugins, Kirby's security feed) and from OSV, merges them into one data set, and serves it read-only. Matching against your lockfiles always happens on your side: the server never learns which packages you use.
+Security notices for PHP and Node web stacks. Bote collects advisories straight from vendors (GitHub repository advisories of the frameworks and of every Craft, Statamic, Kirby and Nuxt plugin, Drupal's advisories for core and modules, FriendsOfPHP, changelogs, Craft's critical release feed, Kirby's security feed) and from OSV, merges them into one data set, and serves it read-only. Matching against your lockfiles always happens on your side: the server never learns which packages you use.
 
 Status: public beta. The format may change until 1.0. Provided without warranty, it is no substitute for your own review.
 
@@ -66,7 +66,7 @@ With Docker and Caddy: copy `deploy/.env.example` to `deploy/.env`, fill it in, 
 
 | Variable | Meaning |
 |---|---|
-| `GITHUB_TOKEN` | Token without permissions, raises the GitHub rate limit |
+| `GITHUB_TOKEN` | Token without permissions. Raises the GitHub rate limit and turns on the advisories of all plugin repositories |
 | `SENTRY_DSN` | Errors and data problems are reported here. Without it they only go to stderr |
 | `BOTE_DISABLE_SOURCES` | Comma separated source ids to skip |
 | `BOTE_DATA_DIR`, `BOTE_PUBLIC_URL`, `PORT` | Storage location, public address, port |

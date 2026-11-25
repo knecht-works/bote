@@ -511,12 +511,17 @@ Später und optional: nächtlicher Export im OSV-Format in ein Git-Repo, als Gru
 
 ### Stand der Umsetzung (2026-11-25)
 
-Gebaut und getestet: Inkremente 0 bis 4 sowie das CLI aus 5. Gemessen im Live-Lauf: 14.400 Notices aus 21 Quellen (seither kam der Craft-Critical-Feed als 22. dazu), 99,93 % der Ranges lesbar (11 unlesbar), 1064 Vendor-Einträge zu 98,2 % lesbar.
+Gebaut und getestet: Inkremente 0 bis 4 sowie das CLI aus 5. Gemessen im Live-Lauf: 16.128 Notices aus 25 Quellen ohne die vier `github-discovered`-Quellen, 99,93 % der Ranges lesbar (11 unlesbar), 1064 Vendor-Einträge zu 98,2 % lesbar.
 
 Offen:
 
 - Knecht-Integration (in knecht-cloud).
-- Inkrement 6: Drupal, TYPO3, Repo-Advisories aller Craft-Plugins. Der Critical-Feed läuft (am 2026-11-25 alle 20 Einträge einem Paket zugeordnet).
+- Der Critical-Feed läuft (am 2026-11-25 alle 20 Einträge einem Paket zugeordnet). `[CRITICAL]` heißt bei Craft allerdings "kritische Lücke oder anderer gefährlicher Fehler", ein Signal daraus ist also nicht immer ein Sicherheitsrelease.
+- Drupal läuft über `packages.drupal.org/8/security-advisories` (860 Advisories, 10 Ranges unlesbar). Die Stufe kommt aus dem Titel, die Fix-Version aus der Obergrenze des Bereichs.
+- Die Packagist-Advisories-API läuft mit den Zeilen aus FriendsOfPHP (Symfony, Twig, Contao, TYPO3 samt Extensions). Für TYPO3 gibt es damit keine eigene Quelle.
+- Plugin-Repos werden nicht mehr von Hand gepflegt: `github-discovered:*` leitet sie aus Packagist (`craft-plugin`, `statamic-addon`, `kirby-plugin`) und der Nuxt-Modulliste ab und fragt je Lauf bis zu 1000 Repos ab. Läuft nur mit `GITHUB_TOKEN`, weil nur dann eine unveränderte Antwort nichts kostet (gemessen). Ein Advisory zählt nur für Pakete, die in dem Repo liegen.
+- Statamic: Release-Signale aus dem `security`-Kennzeichen der Marketplace-API für `statamic/cms`.
+- Offen aus der Quellenrecherche (`reports/`): Malware-Einträge aus OSV (rund 225.000 für npm, braucht eine eigene Datei statt `npm.json`), WordPress über Wordfence (braucht einen Key und einen Vermerk je Eintrag), Magento (Adobe veröffentlicht nur HTML).
 - `CHANGELOG.md` von Statamic: trägt keine einheitliche Sicherheitskennzeichnung (geprüft am 2026-11-25), deshalb gibt es dafür kein Muster und kein Release Signal.
 - Releases-API als Fallback und die Seite mit allen Quellen und Lizenzen.
 - Vergleich mit `composer audit` und `npm audit` als automatischer Test (bisher nur der Bericht `npm run report -- <Projektordner>`).
