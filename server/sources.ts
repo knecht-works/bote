@@ -6,6 +6,7 @@ import { githubDiscovered } from './adapters/github-discovered.ts'
 import type { GithubDiscoveredConfig } from './adapters/github-discovered.ts'
 import { kirbySecurity } from './adapters/kirby-security.ts'
 import { osvDump } from './adapters/osv-dump.ts'
+import { statamicReleases } from './adapters/statamic-releases.ts'
 import { defineSource } from './types.ts'
 import type { Source } from './types.ts'
 
@@ -71,6 +72,12 @@ export function createSources(env: Record<string, string | undefined>): Source[]
       craftCriticalFeed,
       {},
       { id: 'craft-critical-feed', vendor: true, license: VENDOR_LICENSE, snapshot: false, minIntervalMinutes: 30 },
+    ),
+
+    defineSource(
+      statamicReleases,
+      { package: 'statamic/cms' },
+      { ...vendor, id: 'statamic-releases:statamic/cms', minIntervalMinutes: 60 },
     ),
 
     defineSource(drupalAdvisories, {}, { ...vendor, id: 'drupal-advisories', minIntervalMinutes: 15 }),

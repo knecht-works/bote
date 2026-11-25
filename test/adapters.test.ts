@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { changelog } from '../server/adapters/changelog.ts'
 import { drupalAdvisories, packagistAdvisories } from '../server/adapters/composer-advisories.ts'
 import { craftCriticalFeed } from '../server/adapters/craft-critical-feed.ts'
+import { statamicReleases } from '../server/adapters/statamic-releases.ts'
 import { githubDiscovered } from '../server/adapters/github-discovered.ts'
 import { githubAdvisories } from '../server/adapters/github-advisories.ts'
 import { kirbySecurity } from '../server/adapters/kirby-security.ts'
@@ -226,6 +227,28 @@ describe('packagist-advisories adapter', () => {
     const fetched = await packagistAdvisories.fetch({}, { http, cursor: '1790000000' })
     expect(packagistAdvisories.parse(fetched!.payload, {})).toEqual([])
     expect(Number(fetched!.cursor)).toBeGreaterThan(1790000000)
+  })
+})
+
+describe('statamic-releases adapter', () => {
+  it('turns each release that Statamic flags as a security release into a release signal', () => {
+    const payload = { data: [
+      { version: '6.44.0', date: '2026-11-24', changelog: 'x', security: false },
+      { version: '6.35.1', date: '2026-10-06', changelog: 'x', security: true },
+    ] }
+    expect(statamicReleases.parse(payload, { package: 'statamic/cms' })).toEqual([{
+      sourceId: 'statamic/cms@6.35.1',
+      kind: 'release_signal',
+      packages: [{ ecosystem: 'Packagist', name: 'statamic/cms', affected: null, patched: '6.35.1' }],
+      severity: null,
+      ids: [],
+      cwes: [],
+      title: null,
+      url: 'https://github.com/statamic/cms/releases/tag/v6.35.1',
+      publishedAt: '2026-10-06T00:00:00Z',
+      updatedAt: null,
+      withdrawnAt: null,
+    }])
   })
 })
 
