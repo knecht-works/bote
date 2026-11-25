@@ -3,6 +3,9 @@ import { inRanges, parseRange } from '../../src/range/parse.ts'
 import { isComparableVersion } from '../../src/version/index.ts'
 import type { Adapter, SourceAdvisory } from '../types.ts'
 
+const FRIENDS_OF_PHP = 'FriendsOfPHP/security-advisories'
+const OVERLAP_SECONDS = 3600
+
 const row = z.object({
   advisoryId: z.string(),
   packageName: z.string(),
@@ -65,5 +68,24 @@ export const drupalAdvisories: Adapter<Record<string, never>> = {
       const severity = Object.entries(drupalSeverities).find(([name]) => name.toLowerCase() === stated?.toLowerCase())?.[1] ?? null
       return toAdvisory(entry, severity, 'https://www.drupal.org/security')
     })
+  },
+}
+
+export const packagistAdvisories: Adapter<Record<string, never>> = {
+  type: 'packagist-advisories',
+
+  // Packagist sends no ETag, so the cursor asks only for what changed since the last run.
+  async fetch(_config, { http, cursor }) {
+    const startedAt = Math.floor(Date.now() / 1000)
+    const response = await http.get(`https://packagist.org/api/security-advisories/?updatedSince=${cursor ?? 0}`)
+    if (response === null) throw new Error('Unexpected 304 for the Packagist advisories')
+    return { payload: JSON.parse(response.body), cursor: String(startedAt - OVERLAP_SECONDS) }
+  },
+
+  // Rows that only GitHub knows arrive through OSV already, with the title that its license covers.
+  parse(payload) {
+    return rows(payload)
+      .filter(entry => entry.sources.some(source => source.name === FRIENDS_OF_PHP))
+      .map(entry => toAdvisory(entry, entry.severity ?? null, `https://packagist.org/packages/${entry.packageName}`))
   },
 }

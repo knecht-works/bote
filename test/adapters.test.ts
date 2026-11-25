@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { changelog } from '../server/adapters/changelog.ts'
-import { drupalAdvisories } from '../server/adapters/composer-advisories.ts'
+import { drupalAdvisories, packagistAdvisories } from '../server/adapters/composer-advisories.ts'
 import { craftCriticalFeed } from '../server/adapters/craft-critical-feed.ts'
 import { githubAdvisories } from '../server/adapters/github-advisories.ts'
 import { kirbySecurity } from '../server/adapters/kirby-security.ts'
@@ -163,6 +163,26 @@ describe('drupal-advisories adapter', () => {
 
   it('names no fix version for a module that is affected in every version', () => {
     expect(advisories[2]!.packages).toEqual([{ ecosystem: 'Packagist', name: 'drupal/link_click_count', affected: '*', patched: null }])
+  })
+})
+
+describe('packagist-advisories adapter', () => {
+  const advisories = packagistAdvisories.parse(JSON.parse(fixture('packagist-advisories.json')), {})
+
+  it('keeps what FriendsOfPHP reports and leaves rows that only GitHub knows to OSV', () => {
+    expect(advisories.map(advisory => advisory.sourceId)).toEqual(['PKSA-tfq6-ydd8-dhbf', 'PKSA-2rqz-j593-s85p'])
+    expect(advisories[1]).toMatchObject({ severity: 'medium', ids: ['PKSA-2rqz-j593-s85p', 'CVE-2026-55877', 'GHSA-6v8j-33hc-mv84'] })
+  })
+
+  it('does not take the start of the next branch for a fix version', () => {
+    expect(advisories[0]!.packages[0]).toMatchObject({ name: 'twig/twig', patched: '3.31.1' })
+  })
+
+  it('asks only for changes since the last run and accepts an empty answer', async () => {
+    const http = fakeHttp({ 'https://packagist.org/api/security-advisories/?updatedSince=1790000000': { body: '{"advisories":[]}' } })
+    const fetched = await packagistAdvisories.fetch({}, { http, cursor: '1790000000' })
+    expect(packagistAdvisories.parse(fetched!.payload, {})).toEqual([])
+    expect(Number(fetched!.cursor)).toBeGreaterThan(1790000000)
   })
 })
 
