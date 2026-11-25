@@ -31,15 +31,31 @@ export function createSources(env: Record<string, string | undefined>): Source[]
   const vendor = { vendor: true, license: VENDOR_LICENSE, snapshot: true }
 
   const sources = [
-    ...advisoryRepos.map(repo => defineSource(githubAdvisories, { repo, token: env.GITHUB_TOKEN }, { ...vendor, id: `github-advisories:${repo}`, minIntervalMinutes: 5 })),
-    defineSource(kirbySecurity, { url: 'https://getkirby.com/security.json', package: 'getkirby/cms' }, { ...vendor, id: 'kirby-security', minIntervalMinutes: 60 }),
+    ...advisoryRepos.map(repo => defineSource(
+      githubAdvisories,
+      { repo, token: env.GITHUB_TOKEN },
+      { ...vendor, id: `github-advisories:${repo}`, minIntervalMinutes: 5 },
+    )),
+
+    defineSource(
+      kirbySecurity,
+      { url: 'https://getkirby.com/security.json', package: 'getkirby/cms' },
+      { ...vendor, id: 'kirby-security', minIntervalMinutes: 60 },
+    ),
+
     ...['5.x', '4.x'].map(branch => defineSource(
       changelog,
       { repo: 'craftcms/cms', branch, path: 'CHANGELOG.md', ecosystem: 'Packagist', package: 'craftcms/cms', pattern: 'craft' },
       { ...vendor, id: `changelog:craftcms/cms@${branch}`, minIntervalMinutes: 60 },
     )),
+
     // The feed only holds the latest 20 releases, so it is no snapshot and runs often enough to miss none.
-    defineSource(craftCriticalFeed, {}, { id: 'craft-critical-feed', vendor: true, license: VENDOR_LICENSE, snapshot: false, minIntervalMinutes: 30 }),
+    defineSource(
+      craftCriticalFeed,
+      {},
+      { id: 'craft-critical-feed', vendor: true, license: VENDOR_LICENSE, snapshot: false, minIntervalMinutes: 30 },
+    ),
+
     ...(['Packagist', 'npm'] as const).map(ecosystem => defineSource(
       osvDump,
       { ecosystem, idPrefixes: ['GHSA-'] },
