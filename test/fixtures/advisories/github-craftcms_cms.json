@@ -1,0 +1,326 @@
+[
+ {
+  "ghsa_id": "GHSA-4rg3-m2h8-grqw",
+  "cve_id": null,
+  "url": "https://api.github.com/repos/craftcms/cms/security-advisories/GHSA-4rg3-m2h8-grqw",
+  "html_url": "https://github.com/craftcms/cms/security/advisories/GHSA-4rg3-m2h8-grqw",
+  "summary": "\"charts/get-new-users-data\" lacks a \"viewUsers\" check",
+  "description": "",
+  "severity": "medium",
+  "author": null,
+  "publisher": null,
+  "identifiers": [
+   {
+    "value": "GHSA-4rg3-m2h8-grqw",
+    "type": "GHSA"
+   }
+  ],
+  "state": "published",
+  "created_at": null,
+  "updated_at": "2026-11-02T19:04:30Z",
+  "published_at": "2026-11-02T19:04:30Z",
+  "closed_at": null,
+  "withdrawn_at": null,
+  "submission": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "composer",
+     "name": "craftcms/cms"
+    },
+    "vulnerable_version_range": ">= 5.0.0, < 5.11.5",
+    "patched_versions": "5.11.5",
+    "vulnerable_functions": []
+   }
+  ],
+  "cwes": [
+   {
+    "cwe_id": "CWE-862",
+    "name": "Missing Authorization"
+   }
+  ],
+  "cwe_ids": [
+   "CWE-862"
+  ],
+  "credits": [],
+  "credits_detailed": [],
+  "collaborating_users": [],
+  "collaborating_teams": [],
+  "private_fork": null,
+  "comments": 1,
+  "cvss": {
+   "vector_string": null,
+   "score": null
+  }
+ },
+ {
+  "ghsa_id": "GHSA-cphx-cx67-jcqj",
+  "cve_id": null,
+  "url": "https://api.github.com/repos/craftcms/cms/security-advisories/GHSA-cphx-cx67-jcqj",
+  "html_url": "https://github.com/craftcms/cms/security/advisories/GHSA-cphx-cx67-jcqj",
+  "summary": "Authenticated SQL injection via \"Element::findOne()\" array criteria",
+  "description": "",
+  "severity": "high",
+  "author": null,
+  "publisher": null,
+  "identifiers": [
+   {
+    "value": "GHSA-cphx-cx67-jcqj",
+    "type": "GHSA"
+   }
+  ],
+  "state": "published",
+  "created_at": null,
+  "updated_at": "2026-11-02T19:04:25Z",
+  "published_at": "2026-11-02T19:04:25Z",
+  "closed_at": null,
+  "withdrawn_at": null,
+  "submission": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "composer",
+     "name": "craftcms/cms"
+    },
+    "vulnerable_version_range": ">= 5.0.0, < 5.11.5",
+    "patched_versions": "5.11.5",
+    "vulnerable_functions": []
+   }
+  ],
+  "cwes": [
+   {
+    "cwe_id": "CWE-89",
+    "name": "Improper Neutralization of Special Elements used in an SQL Command"
+   }
+  ],
+  "cwe_ids": [
+   "CWE-89"
+  ],
+  "credits": [],
+  "credits_detailed": [],
+  "collaborating_users": [],
+  "collaborating_teams": [],
+  "private_fork": null,
+  "comments": 1,
+  "cvss": {
+   "vector_string": null,
+   "score": null
+  }
+ },
+ {
+  "ghsa_id": "GHSA-6m9q-c5q4-3732",
+  "cve_id": null,
+  "url": "https://api.github.com/repos/craftcms/cms/security-advisories/GHSA-6m9q-c5q4-3732",
+  "html_url": "https://github.com/craftcms/cms/security/advisories/GHSA-6m9q-c5q4-3732",
+  "summary": "Incomplete fix allows for \"create()\" blocklist in GHSA-j5wg-m2pr-35qc",
+  "description": "",
+  "severity": "low",
+  "author": null,
+  "publisher": null,
+  "identifiers": [
+   {
+    "value": "GHSA-6m9q-c5q4-3732",
+    "type": "GHSA"
+   }
+  ],
+  "state": "published",
+  "created_at": null,
+  "updated_at": "2026-11-02T19:04:19Z",
+  "published_at": "2026-11-02T19:04:19Z",
+  "closed_at": null,
+  "withdrawn_at": null,
+  "submission": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "composer",
+     "name": "craftcms/cms"
+    },
+    "vulnerable_version_range": ">= 5.0.0, < 5.11.4",
+    "patched_versions": "5.11.4",
+    "vulnerable_functions": []
+   }
+  ],
+  "cwes": [
+   {
+    "cwe_id": "CWE-94",
+    "name": "Improper Control of Generation of Code"
+   }
+  ],
+  "cwe_ids": [
+   "CWE-94"
+  ],
+  "credits": [],
+  "credits_detailed": [],
+  "collaborating_users": [],
+  "collaborating_teams": [],
+  "private_fork": null,
+  "comments": 1,
+  "cvss": {
+   "vector_string": null,
+   "score": null
+  }
+ },
+ {
+  "ghsa_id": "GHSA-hq78-cm2m-h24h",
+  "cve_id": null,
+  "url": "https://api.github.com/repos/craftcms/cms/security-advisories/GHSA-hq78-cm2m-h24h",
+  "html_url": "https://github.com/craftcms/cms/security/advisories/GHSA-hq78-cm2m-h24h",
+  "summary": "Image transform class guard with `class:null` and `__class` bypass can lead to RCE",
+  "description": "",
+  "severity": "high",
+  "author": null,
+  "publisher": null,
+  "identifiers": [
+   {
+    "value": "GHSA-hq78-cm2m-h24h",
+    "type": "GHSA"
+   }
+  ],
+  "state": "published",
+  "created_at": null,
+  "updated_at": "2026-11-02T19:04:13Z",
+  "published_at": "2026-11-02T19:04:13Z",
+  "closed_at": null,
+  "withdrawn_at": null,
+  "submission": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "composer",
+     "name": "craftcms/cms"
+    },
+    "vulnerable_version_range": ">= 5.0.0, < 5.11.4",
+    "patched_versions": "5.11.4",
+    "vulnerable_functions": []
+   }
+  ],
+  "cwes": [
+   {
+    "cwe_id": "CWE-697",
+    "name": "Incorrect Comparison"
+   }
+  ],
+  "cwe_ids": [
+   "CWE-697"
+  ],
+  "credits": [],
+  "credits_detailed": [],
+  "collaborating_users": [],
+  "collaborating_teams": [],
+  "private_fork": null,
+  "comments": 1,
+  "cvss": {
+   "vector_string": null,
+   "score": null
+  }
+ },
+ {
+  "ghsa_id": "GHSA-q2rx-mr36-8rh5",
+  "cve_id": null,
+  "url": "https://api.github.com/repos/craftcms/cms/security-advisories/GHSA-q2rx-mr36-8rh5",
+  "html_url": "https://github.com/craftcms/cms/security/advisories/GHSA-q2rx-mr36-8rh5",
+  "summary": "Stored XSS in control panel license alert via cache poisoning",
+  "description": "",
+  "severity": "low",
+  "author": null,
+  "publisher": null,
+  "identifiers": [
+   {
+    "value": "GHSA-q2rx-mr36-8rh5",
+    "type": "GHSA"
+   }
+  ],
+  "state": "published",
+  "created_at": null,
+  "updated_at": "2026-11-02T19:04:07Z",
+  "published_at": "2026-11-02T19:04:07Z",
+  "closed_at": null,
+  "withdrawn_at": null,
+  "submission": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "composer",
+     "name": "craftcms/cms"
+    },
+    "vulnerable_version_range": ">= 5.0.0, < 5.11.4",
+    "patched_versions": "5.11.4",
+    "vulnerable_functions": []
+   }
+  ],
+  "cwes": [
+   {
+    "cwe_id": "CWE-79",
+    "name": "Improper Neutralization of Input During Web Page Generation"
+   }
+  ],
+  "cwe_ids": [
+   "CWE-79"
+  ],
+  "credits": [],
+  "credits_detailed": [],
+  "collaborating_users": [],
+  "collaborating_teams": [],
+  "private_fork": null,
+  "comments": 1,
+  "cvss": {
+   "vector_string": null,
+   "score": null
+  }
+ },
+ {
+  "ghsa_id": "GHSA-j2r3-x468-c6j5",
+  "cve_id": null,
+  "url": "https://api.github.com/repos/craftcms/cms/security-advisories/GHSA-j2r3-x468-c6j5",
+  "html_url": "https://github.com/craftcms/cms/security/advisories/GHSA-j2r3-x468-c6j5",
+  "summary": "Stale sessions survive enabling 2FA and 2FA can be disabled without re-authentication",
+  "description": "",
+  "severity": "low",
+  "author": null,
+  "publisher": null,
+  "identifiers": [
+   {
+    "value": "GHSA-j2r3-x468-c6j5",
+    "type": "GHSA"
+   }
+  ],
+  "state": "published",
+  "created_at": null,
+  "updated_at": "2026-11-02T19:04:01Z",
+  "published_at": "2026-11-02T19:04:01Z",
+  "closed_at": null,
+  "withdrawn_at": null,
+  "submission": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "composer",
+     "name": "craftcms/cms"
+    },
+    "vulnerable_version_range": ">= 5.0.0, < 5.11.4",
+    "patched_versions": "5.11.4",
+    "vulnerable_functions": []
+   }
+  ],
+  "cwes": [
+   {
+    "cwe_id": "CWE-272",
+    "name": "Least Privilege Violation"
+   }
+  ],
+  "cwe_ids": [
+   "CWE-272"
+  ],
+  "credits": [],
+  "credits_detailed": [],
+  "collaborating_users": [],
+  "collaborating_teams": [],
+  "private_fork": null,
+  "comments": 1,
+  "cvss": {
+   "vector_string": null,
+   "score": null
+  }
+ }
+]

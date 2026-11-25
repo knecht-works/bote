@@ -1,0 +1,146 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { changelog } from '../server/adapters/changelog.ts'
+import { githubAdvisories } from '../server/adapters/github-advisories.ts'
+import { kirbySecurity } from '../server/adapters/kirby-security.ts'
+import { osvDump } from '../server/adapters/osv-dump.ts'
+import type { OsvDumpConfig } from '../server/adapters/osv-dump.ts'
+import type { Http } from '../server/types.ts'
+
+const fixture = (name: string) => readFileSync(new URL(`./fixtures/advisories/${name}`, import.meta.url), 'utf8')
+
+function fakeHttp(pages: Record<string, { body: string; link?: string } | null>): Http & { requested: string[] } {
+  const requested: string[] = []
+  return {
+    requested,
+    async get(url) {
+      requested.push(url)
+      const page = pages[url]
+      if (page === undefined) throw new Error(`Unexpected request ${url}`)
+      return page === null ? null : { body: page.body, headers: new Headers(page.link ? { link: page.link } : {}) }
+    },
+  }
+}
+
+describe('github-advisories adapter', () => {
+  const config = { repo: 'craftcms/cms' }
+  const first = 'https://api.github.com/repos/craftcms/cms/security-advisories?per_page=100&sort=updated&direction=desc'
+
+  it('maps a repository advisory without touching versions', () => {
+    const [advisory] = githubAdvisories.parse(JSON.parse(fixture('github-craftcms_cms.json')), config)
+    expect(advisory).toEqual({
+      sourceId: 'GHSA-4rg3-m2h8-grqw',
+      kind: 'advisory',
+      packages: [{ ecosystem: 'Packagist', name: 'craftcms/cms', affected: '>= 5.0.0, < 5.11.5', patched: '5.11.5' }],
+      severity: 'medium',
+      ids: ['GHSA-4rg3-m2h8-grqw'],
+      cwes: ['CWE-862'],
+      title: null,
+      url: 'https://github.com/craftcms/cms/security/advisories/GHSA-4rg3-m2h8-grqw',
+      publishedAt: '2026-11-02T19:04:30Z',
+      updatedAt: '2026-11-02T19:04:30Z',
+      withdrawnAt: null,
+    })
+  })
+
+  it('rejects a payload whose shape has changed', () => {
+    expect(() => githubAdvisories.parse([{ id: 1 }], config)).toThrow()
+    expect(() => githubAdvisories.parse({ message: 'Not Found' }, config)).toThrow()
+  })
+
+  it('follows pagination and reports an unchanged list', async () => {
+    const http = fakeHttp({
+      [first]: { body: '[{"a":1}]', link: '<https://api.github.com/page2>; rel="next", <https://api.github.com/page9>; rel="last"' },
+      'https://api.github.com/page2': { body: '[{"a":2}]' },
+    })
+    expect(await githubAdvisories.fetch(config, { http, cursor: null })).toEqual({ payload: [{ a: 1 }, { a: 2 }] })
+    expect(await githubAdvisories.fetch(config, { http: fakeHttp({ [first]: null }), cursor: null })).toBeNull()
+  })
+})
+
+describe('changelog adapter', () => {
+  const config = { repo: 'craftcms/cms', branch: '5.x', path: 'CHANGELOG.md', ecosystem: 'Packagist', package: 'craftcms/cms', pattern: 'craft' } as const
+  const signals = changelog.parse(fixture('craft-changelog.md'), config)
+
+  it('yields one release signal per release that the vendor marked as a security fix', () => {
+    expect(signals.map(signal => signal.sourceId)).toEqual(['craftcms/cms@5.12.3', 'craftcms/cms@5.12.2', 'craftcms/cms@5.11.5', 'craftcms/cms@5.11.2'])
+  })
+
+  it('takes the highest stated severity, and critical from the heading', () => {
+    expect(signals.map(signal => signal.severity)).toEqual(['low', 'moderate', 'high', 'critical'])
+  })
+
+  it('collects the advisory ids mentioned in the lines', () => {
+    expect(signals[0]!.ids).toEqual([])
+    expect(signals[2]).toMatchObject({
+      kind: 'release_signal',
+      ids: ['GHSA-cphx-cx67-jcqj', 'GHSA-4rg3-m2h8-grqw'],
+      packages: [{ ecosystem: 'Packagist', name: 'craftcms/cms', affected: null, patched: '5.11.5' }],
+      publishedAt: '2026-10-07T00:00:00Z',
+      url: 'https://github.com/craftcms/cms/releases/tag/5.11.5',
+    })
+  })
+
+  it('fails loudly when the file no longer looks like a changelog', () => {
+    expect(() => changelog.parse('<html>404</html>', config)).toThrow('No dated release headings')
+  })
+})
+
+describe('kirby-security adapter', () => {
+  it('maps incidents with their constraints and ids from the link', () => {
+    const [incident] = kirbySecurity.parse(JSON.parse(fixture('kirby-security.json')), { url: '', package: 'getkirby/cms' })
+    expect(incident).toMatchObject({
+      sourceId: 'GHSA-4wg7-c5fw-wm4q',
+      ids: ['GHSA-4wg7-c5fw-wm4q'],
+      packages: [{ ecosystem: 'Packagist', name: 'getkirby/cms', affected: '>= 4.7.1, < 4.9.8 || >= 5.0.0, < 5.6.4', patched: '4.9.8, 5.6.4' }],
+      severity: 'low',
+      publishedAt: null,
+    })
+  })
+})
+
+describe('osv adapter', () => {
+  const config: OsvDumpConfig = { ecosystem: 'Packagist', idPrefixes: ['GHSA-'] }
+  const base = 'https://osv-vulnerabilities.storage.googleapis.com/Packagist'
+
+  it('turns OSV events into constraints and keeps the licensed GHSA title', () => {
+    const records = JSON.parse(fixture('osv-packagist.json'))
+    const advisories = osvDump.parse(records, config)
+    expect(advisories).toHaveLength(records.length)
+    const grav = osvDump.parse([{
+      id: 'GHSA-2c4f-86xc-cr74',
+      aliases: ['CVE-2026-61453'],
+      summary: 'Grav: XSS Blueprint Validation Bypass',
+      published: '2026-09-16T22:13:17Z',
+      modified: '2026-09-16T22:30:08Z',
+      affected: [
+        { package: { ecosystem: 'Packagist', name: 'getgrav/grav' }, ranges: [{ type: 'ECOSYSTEM', events: [{ introduced: '0' }, { fixed: '1.7.5' }, { introduced: '2.0.0' }, { fixed: '2.0.1' }] }] },
+        { package: { ecosystem: 'npm', name: 'grav' }, ranges: [{ type: 'SEMVER', events: [{ introduced: '0' }] }] },
+      ],
+      database_specific: { severity: 'MODERATE', cwe_ids: ['CWE-79'] },
+    }], config)
+    expect(grav).toEqual([{
+      sourceId: 'GHSA-2c4f-86xc-cr74',
+      kind: 'advisory',
+      packages: [{ ecosystem: 'Packagist', name: 'getgrav/grav', affected: '>= 0, < 1.7.5 || >= 2.0.0, < 2.0.1', patched: '1.7.5, 2.0.1' }],
+      severity: 'MODERATE',
+      ids: ['GHSA-2c4f-86xc-cr74', 'CVE-2026-61453'],
+      cwes: ['CWE-79'],
+      title: 'Grav: XSS Blueprint Validation Bypass',
+      url: 'https://github.com/advisories/GHSA-2c4f-86xc-cr74',
+      publishedAt: '2026-09-16T22:13:17Z',
+      updatedAt: '2026-09-16T22:30:08Z',
+      withdrawnAt: null,
+    }])
+  })
+
+  it('fetches only records changed since the cursor and skips foreign id prefixes', async () => {
+    const http = fakeHttp({
+      [`${base}/modified_id.csv`]: { body: '2026-11-24T22:45:04.2Z,GHSA-new\n2026-11-24T21:00:00Z,MAL-2026-1\n2026-11-20T00:00:00Z,GHSA-old\n' },
+      [`${base}/GHSA-new.json`]: { body: '{"id":"GHSA-new"}' },
+    })
+    const fetched = await osvDump.fetch(config, { http, cursor: '2026-11-22T00:00:00Z' })
+    expect(fetched).toEqual({ payload: [{ id: 'GHSA-new' }], cursor: '2026-11-24T22:45:04.2Z' })
+    expect(http.requested).toEqual([`${base}/modified_id.csv`, `${base}/GHSA-new.json`])
+  })
+})

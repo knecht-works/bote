@@ -1,0 +1,25 @@
+services:
+  bote:
+    build: ..
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      BOTE_PUBLIC_URL: https://${BOTE_DOMAIN}
+    volumes:
+      - bote-data:/data
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "443:443"
+    environment:
+      BOTE_DOMAIN: ${BOTE_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - bote-data:/data/bote:ro
+      - caddy-data:/data
+
+volumes:
+  bote-data:
+  caddy-data:

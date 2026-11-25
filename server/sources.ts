@@ -1,0 +1,49 @@
+import { changelog } from './adapters/changelog.ts'
+import { githubAdvisories } from './adapters/github-advisories.ts'
+import { kirbySecurity } from './adapters/kirby-security.ts'
+import { osvDump } from './adapters/osv-dump.ts'
+import { defineSource } from './types.ts'
+import type { Source } from './types.ts'
+
+const VENDOR_LICENSE = 'CC0-1.0'
+
+const advisoryRepos = [
+  'craftcms/cms',
+  'craftcms/commerce',
+  'craftcms/feed-me',
+  'craftcms/ckeditor',
+  'getkirby/kirby',
+  'laravel/framework',
+  'laravel/reverb',
+  'livewire/livewire',
+  'filamentphp/filament',
+  'statamic/cms',
+  'nuxt/nuxt',
+  'vercel/next.js',
+  'vitejs/vite',
+  'nitrojs/nitro',
+  'unjs/h3',
+  'vuejs/core',
+  'facebook/react',
+]
+
+export function createSources(env: Record<string, string | undefined>): Source[] {
+  const disabled = new Set((env.BOTE_DISABLE_SOURCES ?? '').split(',').map(id => id.trim()).filter(Boolean))
+  const vendor = { vendor: true, license: VENDOR_LICENSE, snapshot: true }
+
+  const sources = [
+    ...advisoryRepos.map(repo => defineSource(githubAdvisories, { repo, token: env.GITHUB_TOKEN }, { ...vendor, id: `github-advisories:${repo}`, minIntervalMinutes: 5 })),
+    defineSource(kirbySecurity, { url: 'https://getkirby.com/security.json', package: 'getkirby/cms' }, { ...vendor, id: 'kirby-security', minIntervalMinutes: 60 }),
+    ...['5.x', '4.x'].map(branch => defineSource(
+      changelog,
+      { repo: 'craftcms/cms', branch, path: 'CHANGELOG.md', ecosystem: 'Packagist', package: 'craftcms/cms', pattern: 'craft' },
+      { ...vendor, id: `changelog:craftcms/cms@${branch}`, minIntervalMinutes: 60 },
+    )),
+    ...(['Packagist', 'npm'] as const).map(ecosystem => defineSource(
+      osvDump,
+      { ecosystem, idPrefixes: ['GHSA-'] },
+      { id: `osv:${ecosystem}`, vendor: false, license: 'CC-BY-4.0', snapshot: false, minIntervalMinutes: 10 },
+    )),
+  ]
+  return sources.map(source => ({ ...source, enabled: source.enabled && !disabled.has(source.id) }))
+}

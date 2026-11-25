@@ -1,0 +1,23 @@
+# No access log, and request errors are not logged either: both would store IP addresses.
+{
+	log {
+		exclude http.log.access http.log.error
+	}
+}
+
+{$BOTE_DOMAIN} {
+	encode zstd gzip
+
+	@files path /v1/notices/packagist.json /v1/notices/npm.json /v1/feed.xml
+	handle @files {
+		root * /data/bote/public
+		header Cache-Control "public, max-age=60"
+		file_server
+	}
+
+	handle {
+		reverse_proxy bote:3000 {
+			flush_interval -1
+		}
+	}
+}

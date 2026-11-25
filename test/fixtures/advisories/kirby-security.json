@@ -1,0 +1,76 @@
+{
+ "latest": "6.0.0",
+ "versions": {},
+ "urls": {
+  "3.0.0 || 3.5.0 || 3.6.0 || 3.7.0 || 3.8.0 || 3.9.0 || 4.0.0 || 5.0.0 || 6.0.0": {
+   "changes": "https://getkirby.com/releases/{{ version }}",
+   "download": "https://github.com/getkirby/kirby/archive/refs/tags/{{ version }}.zip",
+   "upgrade": "https://getkirby.com/releases/6"
+  },
+  ">=3.0.0": {
+   "changes": "https://github.com/getkirby/kirby/releases/tag/{{ version }}",
+   "download": "https://github.com/getkirby/kirby/archive/refs/tags/{{ version }}.zip",
+   "upgrade": "https://getkirby.com/releases/6"
+  },
+  "2.*": {
+   "changes": "https://github.com/getkirby-v2/kirby/releases/tag/{{ version }}",
+   "download": "https://github.com/getkirby-v2/kirby/archive/refs/tags/{{ version }}.zip",
+   "upgrade": "https://getkirby.com/releases/6"
+  },
+  "1.*": {
+   "changes": "https://github.com/getkirby-v1/starterkit/releases/tag/{{ version }}",
+   "upgrade": "https://getkirby.com/releases/6"
+  }
+ },
+ "php": {
+  "8.0": "2023-11-26",
+  "8.1": "2025-12-31",
+  "8.2": "2026-12-31",
+  "8.3": "2027-12-31",
+  "8.4": "2028-12-31",
+  "8.5": "2029-12-31"
+ },
+ "incidents": [
+  {
+   "affected": ">= 4.7.1, < 4.9.8 || >= 5.0.0, < 5.6.4",
+   "fixed": "4.9.8, 5.6.4",
+   "description": "",
+   "link": "https://github.com/getkirby/kirby/security/advisories/GHSA-4wg7-c5fw-wm4q",
+   "severity": "low",
+   "score": 2.3,
+   "cve": null,
+   "cvss": "CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:N/SC:L/SI:N/SA:N"
+  },
+  {
+   "affected": ">= 4.0.0, < 4.9.8 || >= 5.0.0, < 5.6.4",
+   "fixed": "4.9.8, 5.6.4",
+   "description": "",
+   "link": "https://github.com/getkirby/kirby/security/advisories/GHSA-f8jh-fv44-3h24",
+   "severity": "low",
+   "score": 2.3,
+   "cve": null,
+   "cvss": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N"
+  },
+  {
+   "affected": ">= 5.0.0, < 5.6.4",
+   "fixed": "5.6.4",
+   "description": "",
+   "link": "https://github.com/getkirby/kirby/security/advisories/GHSA-575m-76vr-vwqg",
+   "severity": "high",
+   "score": 7.4,
+   "cve": null,
+   "cvss": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:P/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N"
+  },
+  {
+   "affected": "< 4.9.8 || >= 5.0.0, < 5.6.4",
+   "fixed": "4.9.8, 5.6.4",
+   "description": "",
+   "link": "https://github.com/getkirby/kirby/security/advisories/GHSA-8jc4-4vp5-cxjv",
+   "severity": "high",
+   "score": 7.4,
+   "cve": null,
+   "cvss": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:P/VC:H/VI:H/VA:N/SC:L/SI:L/SA:N"
+  }
+ ],
+ "messages": []
+}
