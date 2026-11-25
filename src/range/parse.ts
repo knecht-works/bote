@@ -32,13 +32,22 @@ function splitHyphenRange(ecosystem: Ecosystem, token: string): [string, string]
 
 function parseIntervals(ecosystem: Ecosystem, raw: string): Interval[] | null {
   const intervals: Interval[] = []
-  for (const group of raw.split('||')) {
+  for (const group of raw.split(/\|\|?/)) {
     let current: Interval = {}
     const flush = () => {
       if (current.lo !== undefined || current.hi !== undefined) intervals.push(current)
       current = {}
     }
     for (const segment of group.split(',')) {
+      const wildcard = segment.trim().match(/^(?:(\d+)\.(?:(\d+)\.)?)?\*$/)
+      if (wildcard) {
+        flush()
+        const [, major, minor] = wildcard
+        if (major === undefined) intervals.push({ lo: '0' })
+        else if (minor === undefined) intervals.push({ lo: `${major}.0.0`, hi: `${Number(major) + 1}.0.0` })
+        else intervals.push({ lo: `${major}.${minor}.0`, hi: `${major}.${Number(minor) + 1}.0` })
+        continue
+      }
       const tokens = tokenize(segment)
       if (!tokens || tokens.length === 0) return null
       const bare = tokens.filter(token => token.operator === '')
