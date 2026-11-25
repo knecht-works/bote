@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { changelog } from '../server/adapters/changelog.ts'
 import { drupalAdvisories, packagistAdvisories } from '../server/adapters/composer-advisories.ts'
 import { craftCriticalFeed } from '../server/adapters/craft-critical-feed.ts'
+import { githubDiscovered } from '../server/adapters/github-discovered.ts'
 import { githubAdvisories } from '../server/adapters/github-advisories.ts'
 import { kirbySecurity } from '../server/adapters/kirby-security.ts'
 import { osvDump } from '../server/adapters/osv-dump.ts'
 import type { OsvDumpConfig } from '../server/adapters/osv-dump.ts'
+import { HttpError } from '../server/http-client.ts'
 import type { Http } from '../server/types.ts'
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/advisories/${name}`, import.meta.url), 'utf8')
@@ -57,6 +59,47 @@ describe('github-advisories adapter', () => {
     })
     expect(await githubAdvisories.fetch(config, { http, cursor: null })).toEqual({ payload: [{ a: 1 }, { a: 2 }] })
     expect(await githubAdvisories.fetch(config, { http: fakeHttp({ [first]: null }), cursor: null })).toBeNull()
+  })
+})
+
+const advisoriesUrl = (repo: string) => `https://api.github.com/repos/${repo}/security-advisories?per_page=100&sort=updated&direction=desc`
+const metadata = (name: string, url: string) => ({ body: JSON.stringify({ packages: { [name]: [{ source: { url } }] } }) })
+
+describe('github-discovered adapter', () => {
+  it('finds the repositories of all packages of a type and reads those that changed', async () => {
+    const http = fakeHttp({
+      'https://packagist.org/packages/list.json?type=craft-plugin': { body: '{"packageNames":["craftcms/cms","known/unchanged","new/gone","no/repo"]}' },
+      'https://repo.packagist.org/p2/craftcms/cms.json': metadata('craftcms/cms', 'https://github.com/CraftCMS/cms.git'),
+      'https://repo.packagist.org/p2/new/gone.json': metadata('new/gone', 'https://github.com/new/gone'),
+      'https://repo.packagist.org/p2/no/repo.json': metadata('no/repo', 'https://gitlab.com/no/repo.git'),
+      [advisoriesUrl('craftcms/cms')]: { body: fixture('github-craftcms_cms.json') },
+      [advisoriesUrl('known/unchanged')]: null,
+    })
+    const missing = http.get
+    http.get = async (url, options) => {
+      if (url === advisoriesUrl('new/gone')) throw new HttpError(url, 404)
+      return missing(url, options)
+    }
+    const config = { registry: { packagistType: 'craft-plugin' }, token: 'secret' }
+    const fetched = await githubDiscovered.fetch(config, { http, cursor: '{"repos":{"known/unchanged":"known/unchanged"},"offset":0}' })
+
+    expect(JSON.parse(fetched!.cursor!).repos).toEqual({ 'craftcms/cms': 'craftcms/cms', 'known/unchanged': 'known/unchanged', 'new/gone': 'new/gone', 'no/repo': null })
+    expect(githubDiscovered.parse(fetched!.payload, config).map(advisory => advisory.sourceId)).toContain('GHSA-4rg3-m2h8-grqw')
+    expect(http.requested).not.toContain('https://repo.packagist.org/p2/known/unchanged.json')
+  })
+
+  it('ignores an advisory about a package that does not live in the repository', () => {
+    const advisories = JSON.parse(fixture('github-craftcms_cms.json'))
+    expect(githubDiscovered.parse([{ packages: ['someone/plugin'], advisories }], { registry: 'nuxt-modules', token: undefined })).toEqual([])
+  })
+
+  it('reads the Nuxt module list', async () => {
+    const http = fakeHttp({
+      'https://api.nuxt.com/modules': { body: '{"modules":[{"npm":"@nuxt/image","github":"https://github.com/nuxt/image"}]}' },
+      [advisoriesUrl('nuxt/image')]: null,
+    })
+    const fetched = await githubDiscovered.fetch({ registry: 'nuxt-modules', token: 'secret' }, { http, cursor: null })
+    expect(fetched).toEqual({ payload: [], cursor: '{"repos":{"@nuxt/image":"nuxt/image"},"offset":1000}' })
   })
 })
 

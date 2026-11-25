@@ -2,6 +2,8 @@ import { changelog } from './adapters/changelog.ts'
 import { drupalAdvisories, packagistAdvisories } from './adapters/composer-advisories.ts'
 import { craftCriticalFeed } from './adapters/craft-critical-feed.ts'
 import { githubAdvisories } from './adapters/github-advisories.ts'
+import { githubDiscovered } from './adapters/github-discovered.ts'
+import type { GithubDiscoveredConfig } from './adapters/github-discovered.ts'
 import { kirbySecurity } from './adapters/kirby-security.ts'
 import { osvDump } from './adapters/osv-dump.ts'
 import { defineSource } from './types.ts'
@@ -27,6 +29,13 @@ const advisoryRepos = [
   'facebook/react',
 ]
 
+const registries: Record<string, GithubDiscoveredConfig['registry']> = {
+  'craft-plugins': { packagistType: 'craft-plugin' },
+  'statamic-addons': { packagistType: 'statamic-addon' },
+  'kirby-plugins': { packagistType: 'kirby-plugin' },
+  'nuxt-modules': 'nuxt-modules',
+}
+
 export function createSources(env: Record<string, string | undefined>): Source[] {
   const disabled = new Set((env.BOTE_DISABLE_SOURCES ?? '').split(',').map(id => id.trim()).filter(Boolean))
   const vendor = { vendor: true, license: VENDOR_LICENSE, snapshot: true }
@@ -36,6 +45,13 @@ export function createSources(env: Record<string, string | undefined>): Source[]
       githubAdvisories,
       { repo, token: env.GITHUB_TOKEN },
       { ...vendor, id: `github-advisories:${repo}`, minIntervalMinutes: 5 },
+    )),
+
+    // Thousands of repositories only fit into the GitHub budget of a token, where an unchanged answer is free.
+    ...Object.entries(registries).map(([name, registry]) => defineSource(
+      githubDiscovered,
+      { registry, token: env.GITHUB_TOKEN },
+      { id: `github-discovered:${name}`, vendor: true, license: VENDOR_LICENSE, snapshot: false, minIntervalMinutes: 60, enabled: Boolean(env.GITHUB_TOKEN) },
     )),
 
     defineSource(

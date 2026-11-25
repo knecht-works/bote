@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Adapter, SourceAdvisory } from '../types.ts'
+import type { Adapter, Http, SourceAdvisory } from '../types.ts'
 
 export type GithubAdvisoriesConfig = { repo: string; token?: string | undefined }
 
@@ -25,28 +25,33 @@ function nextPage(link: string | null): string | null {
   return link?.match(/<([^>]+)>;\s*rel="next"/)?.[1] ?? null
 }
 
+export async function fetchRepositoryAdvisories(http: Http, repo: string, token: string | undefined): Promise<unknown[] | null> {
+  const headers = {
+    'accept': 'application/vnd.github+json',
+    'x-github-api-version': '2022-11-28',
+    ...(token ? { authorization: `Bearer ${token}` } : {}),
+  }
+  // sort=updated puts every change on the first page, so its ETag covers the whole list
+  const first = `https://api.github.com/repos/${repo}/security-advisories?per_page=100&sort=updated&direction=desc`
+  let response = await http.get(first, { headers, conditional: true })
+  if (response === null) return null
+
+  const advisories: unknown[] = []
+  for (;;) {
+    advisories.push(...z.array(z.unknown()).parse(JSON.parse(response.body)))
+    const next = nextPage(response.headers.get('link'))
+    if (next === null) return advisories
+    response = await http.get(next, { headers })
+    if (response === null) throw new Error(`Unexpected 304 for ${next}`)
+  }
+}
+
 export const githubAdvisories: Adapter<GithubAdvisoriesConfig> = {
   type: 'github-advisories',
 
   async fetch({ repo, token }, { http }) {
-    const headers = {
-      'accept': 'application/vnd.github+json',
-      'x-github-api-version': '2022-11-28',
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    }
-    // sort=updated puts every change on the first page, so its ETag covers the whole list
-    const first = `https://api.github.com/repos/${repo}/security-advisories?per_page=100&sort=updated&direction=desc`
-    let response = await http.get(first, { headers, conditional: true })
-    if (response === null) return null
-
-    const payload: unknown[] = []
-    for (;;) {
-      payload.push(...z.array(z.unknown()).parse(JSON.parse(response.body)))
-      const next = nextPage(response.headers.get('link'))
-      if (next === null) return { payload }
-      response = await http.get(next, { headers })
-      if (response === null) throw new Error(`Unexpected 304 for ${next}`)
-    }
+    const payload = await fetchRepositoryAdvisories(http, repo, token)
+    return payload === null ? null : { payload }
   },
 
   parse(payload) {
