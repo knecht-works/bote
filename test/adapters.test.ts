@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { changelog } from '../server/adapters/changelog.ts'
+import { drupalAdvisories } from '../server/adapters/composer-advisories.ts'
 import { craftCriticalFeed } from '../server/adapters/craft-critical-feed.ts'
 import { githubAdvisories } from '../server/adapters/github-advisories.ts'
 import { kirbySecurity } from '../server/adapters/kirby-security.ts'
@@ -137,6 +138,31 @@ describe('craft-critical-feed adapter', () => {
     expect(JSON.parse(fetched!.cursor!)).toEqual({ 'nystudio107/craft-seomatic': 'seomatic', 'known/plugin': null, 'new/plugin': 'new-plugin' })
     expect((fetched!.payload as { candidates: unknown }).candidates).toEqual({ seomatic: { 'nystudio107/craft-seomatic': ['5.1.23'] } })
     expect(http.requested).not.toContain('https://repo.packagist.org/p2/known/plugin.json')
+  })
+})
+
+describe('drupal-advisories adapter', () => {
+  const advisories = drupalAdvisories.parse(JSON.parse(fixture('drupal-advisories.json')), {})
+
+  it('maps a Drupal advisory with its fix versions and the severity from the scale Drupal uses', () => {
+    expect(advisories[0]).toEqual({
+      sourceId: 'SA-CORE-2020-006',
+      kind: 'advisory',
+      packages: [{ ecosystem: 'Packagist', name: 'drupal/core', affected: '>= 8.0.0 <8.8.8 || >= 8.9.0 <8.9.1 || >=9.0.0 <9.0.1', patched: '8.8.8, 8.9.1, 9.0.1' }],
+      severity: 'low',
+      ids: ['SA-CORE-2020-006', 'CVE-2020-13665'],
+      cwes: [],
+      title: null,
+      url: 'https://www.drupal.org/sa-core-2020-006',
+      publishedAt: '2020-06-17T18:10:58Z',
+      updatedAt: null,
+      withdrawnAt: null,
+    })
+    expect(advisories[1]).toMatchObject({ severity: 'critical', ids: ['SA-CONTRIB-2019-019'] })
+  })
+
+  it('names no fix version for a module that is affected in every version', () => {
+    expect(advisories[2]!.packages).toEqual([{ ecosystem: 'Packagist', name: 'drupal/link_click_count', affected: '*', patched: null }])
   })
 })
 

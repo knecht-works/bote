@@ -1,0 +1,58 @@
+{
+  "advisories": {
+    "drupal/core": [
+      {
+        "advisoryId": "SA-CORE-2020-006",
+        "packageName": "drupal/core",
+        "title": "Drupal core - Less critical - Access bypass - SA-CORE-2020-006",
+        "link": "https://www.drupal.org/sa-core-2020-006",
+        "cve": "CVE-2020-13665",
+        "affectedVersions": ">= 8.0.0 <8.8.8 || >= 8.9.0 <8.9.1 || >=9.0.0 <9.0.1",
+        "reportedAt": "2020-06-17 18:10:58",
+        "composerRepository": "https://packagist.org/",
+        "sources": [
+          {
+            "name": "Drupal core - Less critical - Access bypass - SA-CORE-2020-006",
+            "remoteId": "SA-CORE-2020-006"
+          }
+        ]
+      }
+    ],
+    "drupal/jsonapi": [
+      {
+        "advisoryId": "SA-CONTRIB-2019-019",
+        "packageName": "drupal/jsonapi",
+        "title": "JSON:API - Highly critical - Remote code execution - SA-CONTRIB-2019-019",
+        "link": "https://www.drupal.org/sa-contrib-2019-019",
+        "cve": null,
+        "affectedVersions": "<1.25.0 || >=2.0.0 >2.3.0",
+        "reportedAt": "2019-02-20 17:37:45",
+        "composerRepository": "https://packages.drupal.org/8/",
+        "sources": [
+          {
+            "name": "JSON:API - Highly critical - Remote code execution - SA-CONTRIB-2019-019",
+            "remoteId": "SA-CONTRIB-2019-019"
+          }
+        ]
+      }
+    ],
+    "drupal/link_click_count": [
+      {
+        "advisoryId": "SA-CONTRIB-2017-094",
+        "packageName": "drupal/link_click_count",
+        "title": "Link Click Count - Critical - Unsupported - SA-CONTRIB-2017-094",
+        "link": "https://www.drupal.org/sa-contrib-2017-094",
+        "cve": null,
+        "affectedVersions": "*",
+        "reportedAt": "2017-12-20 14:12:47",
+        "composerRepository": "http://packages.drupal.org/8/",
+        "sources": [
+          {
+            "name": "Link Click Count - Critical - Unsupported - SA-CONTRIB-2017-094",
+            "remoteId": "SA-CONTRIB-2017-094"
+          }
+        ]
+      }
+    ]
+  }
+}

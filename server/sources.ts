@@ -1,4 +1,5 @@
 import { changelog } from './adapters/changelog.ts'
+import { drupalAdvisories } from './adapters/composer-advisories.ts'
 import { craftCriticalFeed } from './adapters/craft-critical-feed.ts'
 import { githubAdvisories } from './adapters/github-advisories.ts'
 import { kirbySecurity } from './adapters/kirby-security.ts'
@@ -55,6 +56,8 @@ export function createSources(env: Record<string, string | undefined>): Source[]
       {},
       { id: 'craft-critical-feed', vendor: true, license: VENDOR_LICENSE, snapshot: false, minIntervalMinutes: 30 },
     ),
+
+    defineSource(drupalAdvisories, {}, { ...vendor, id: 'drupal-advisories', minIntervalMinutes: 15 }),
 
     ...(['Packagist', 'npm'] as const).map(ecosystem => defineSource(
       osvDump,
