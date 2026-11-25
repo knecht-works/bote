@@ -11,8 +11,6 @@ const VENDOR_LICENSE = 'CC0-1.0'
 const advisoryRepos = [
   'craftcms/cms',
   'craftcms/commerce',
-  'craftcms/feed-me',
-  'craftcms/ckeditor',
   'getkirby/kirby',
   'laravel/framework',
   'laravel/reverb',
