@@ -34,7 +34,7 @@ export type Notice = {
   seq: number
 }
 
-export type InstalledPackage = { ecosystem: Ecosystem; name: string; version: string; dev: boolean }
+export type InstalledPackage = { ecosystem: Ecosystem; name: string; version: string; dev: boolean; requires?: Record<string, string> }
 
 export type Finding = {
   id: string

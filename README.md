@@ -54,6 +54,23 @@ subscribe({
 
 A notice is either an advisory (a confirmed vulnerability with an id) or a release signal (a vendor marked a release as a security release, affected versions are derived). A finding has the status `affected`, `ignored` or `unknown`. `unknown` means the vendor's version range could not be read, so the package is reported instead of silently passed. Installed versions that cannot be compared, such as `dev-main`, are listed in `skipped`.
 
+### Plan updates
+
+```ts
+import { loadNotices, parseLockfile, parseManifest, planUpdates } from '@knecht-works/bote'
+
+const packages = parseLockfile('composer.lock', lockfileContent)
+const roots = parseManifest('composer.json', manifestContent)
+const plan = await planUpdates('Packagist', packages, await loadNotices(), { roots })
+```
+
+`planUpdates` answers which version to install and what it closes. It reads the requirements in the lockfile and the releases on Packagist or npm, so a fix that another package holds back shows up under the package to update instead of on its own:
+
+- `updates`: packages of your manifest to update, each with `unlocks`, the fixes it makes possible, and `constraintAllows`, false when the manifest constraint has to change first
+- `transitive`: fixes a plain `composer update` or `npm update` brings
+- `blocked`: fixes that no release of a requiring package allows yet, with `blockedBy`
+- `unfixed`: packages without a fixed release
+
 ## HTTP interface
 
 The public server is `https://bote.knecht.works`. All routes are read-only. There are no accounts, keys or cookies.

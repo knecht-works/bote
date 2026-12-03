@@ -18,3 +18,11 @@ export function compareVersions(ecosystem: Ecosystem, a: string, b: string): num
   if (left === null || right === null) throw new Error(`Not a comparable Composer version: ${left === null ? a : b}`)
   return compareComposerVersions(left, right)
 }
+
+export function isStableVersion(ecosystem: Ecosystem, version: string): boolean {
+  if (ecosystem === 'npm') {
+    const parsed = parseNpmVersion(version)
+    return parsed !== null && !parsed.includes('-')
+  }
+  return (parseComposerVersion(version)?.stability ?? 0) >= 4
+}

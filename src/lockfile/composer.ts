@@ -1,14 +1,18 @@
 import { z } from 'zod'
 import type { InstalledPackage } from '../types.ts'
 
-const lockedPackage = z.object({ name: z.string(), version: z.string() })
+const lockedPackage = z.object({ name: z.string(), version: z.string(), require: z.record(z.string(), z.string()).nullish() })
 const composerLock = z.object({
   'packages': z.array(lockedPackage),
   'packages-dev': z.array(lockedPackage).nullish(),
 })
 
+// php, ext-* and lib-* are platform requirements, not packages.
+export const packageRequires = (require: Record<string, string> | null | undefined): Record<string, string> =>
+  Object.fromEntries(Object.entries(require ?? {}).filter(([name]) => name.includes('/')).map(([name, constraint]) => [name.toLowerCase(), constraint]))
+
 const toInstalled = (list: z.infer<typeof lockedPackage>[], dev: boolean): InstalledPackage[] =>
-  list.map(({ name, version }) => ({ ecosystem: 'Packagist', name: name.toLowerCase(), version, dev }))
+  list.map(({ name, version, require }) => ({ ecosystem: 'Packagist', name: name.toLowerCase(), version, dev, requires: packageRequires(require) }))
 
 export function parseComposerLock(content: string): InstalledPackage[] {
   const lock = composerLock.parse(JSON.parse(content))
