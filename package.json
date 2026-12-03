@@ -1,6 +1,6 @@
 {
   "name": "@knecht-works/bote",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Security notices for PHP and Node web stacks, collected from vendors and OSV, matched locally against your lockfiles.",
   "license": "MIT",
   "type": "module",
