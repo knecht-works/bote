@@ -11,6 +11,8 @@ import { defineSource } from './types.ts'
 import type { Source } from './types.ts'
 
 const VENDOR_LICENSE = 'CC0-1.0'
+// Vendors state no license for the advisory text that bote passes on as the title.
+const VENDOR_TEXT_LICENSE = 'NOASSERTION'
 
 const advisoryRepos = [
   'craftcms/cms',
@@ -45,20 +47,20 @@ export function createSources(env: Record<string, string | undefined>): Source[]
     ...advisoryRepos.map(repo => defineSource(
       githubAdvisories,
       { repo, token: env.GITHUB_TOKEN },
-      { ...vendor, id: `github-advisories:${repo}`, minIntervalMinutes: 5 },
+      { ...vendor, license: VENDOR_TEXT_LICENSE, id: `github-advisories:${repo}`, minIntervalMinutes: 5 },
     )),
 
     // Thousands of repositories only fit into the GitHub budget of a token, where an unchanged answer is free.
     ...Object.entries(registries).map(([name, registry]) => defineSource(
       githubDiscovered,
       { registry, token: env.GITHUB_TOKEN },
-      { id: `github-discovered:${name}`, vendor: true, license: VENDOR_LICENSE, snapshot: false, minIntervalMinutes: 60, enabled: Boolean(env.GITHUB_TOKEN) },
+      { id: `github-discovered:${name}`, vendor: true, license: VENDOR_TEXT_LICENSE, snapshot: false, minIntervalMinutes: 60, enabled: Boolean(env.GITHUB_TOKEN) },
     )),
 
     defineSource(
       kirbySecurity,
       { url: 'https://getkirby.com/security.json', package: 'getkirby/cms' },
-      { ...vendor, id: 'kirby-security', minIntervalMinutes: 60 },
+      { ...vendor, license: VENDOR_TEXT_LICENSE, id: 'kirby-security', minIntervalMinutes: 60 },
     ),
 
     ...['5.x', '4.x'].map(branch => defineSource(
@@ -80,7 +82,7 @@ export function createSources(env: Record<string, string | undefined>): Source[]
       { ...vendor, id: 'statamic-releases:statamic/cms', minIntervalMinutes: 60 },
     ),
 
-    defineSource(drupalAdvisories, {}, { ...vendor, id: 'drupal-advisories', minIntervalMinutes: 15 }),
+    defineSource(drupalAdvisories, {}, { ...vendor, license: VENDOR_TEXT_LICENSE, id: 'drupal-advisories', minIntervalMinutes: 15 }),
 
     defineSource(
       packagistAdvisories,

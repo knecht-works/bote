@@ -52,7 +52,7 @@ The public server is `https://bote.knecht.works`. All routes are read-only. Ther
 | `GET /v1/feed.xml` | RSS with the latest 100 notices, for people and chat bots |
 | `GET /health` | State of every source |
 
-Every notice carries its `sources` and the `license` of its origin. Titles come from the source; bote generates one only where the source has none (release signals, sources without a title).
+Every notice carries its `sources` and the `license` of the text it shows (`NOASSERTION` where a vendor states none). Titles come from the source; bote generates one only where the source has none (release signals, sources without a title).
 
 ## Run the server
 

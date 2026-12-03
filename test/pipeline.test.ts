@@ -106,6 +106,11 @@ describe('buildNotices', () => {
     expect(issues.map(issue => issue.code)).toEqual(['range_mismatch'])
   })
 
+  it('takes the license from the source whose title it shows', () => {
+    const { notices } = buildNotices([vendor({ title: 'SQL injection in the element index' }), osv()], sources)
+    expect(notices[0]).toMatchObject({ title: 'SQL injection in the element index', titleSource: 'source', license: 'CC0-1.0' })
+  })
+
   it('falls back to OSV only when the vendor range is unreadable, and records why', () => {
     const { notices, issues } = buildNotices([vendor({ packages: [{ ecosystem: 'Packagist', name: 'craftcms/cms', affected: '5.x', patched: '5.11.5' }] }), osv()], sources)
     expect(notices[0]!.affected[0]).toMatchObject({ rangeConfidence: 'parsed', ranges: [{ introduced: '5.0.0', fixed: '5.11.5' }] })
