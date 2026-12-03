@@ -13,6 +13,11 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Ensure stable releases point to a commit on main
+        if: ${{ !contains(github.ref_name, '-') }}
+        run: git merge-base --is-ancestor ${{ github.sha }} origin/main
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -23,4 +28,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - run: npm publish --access public --provenance
+      - name: Determine npm dist-tag
+        id: dist-tag
+        run: echo "tag=$([[ '${{ github.ref_name }}' == *-* ]] && echo rc || echo latest)" >> "$GITHUB_OUTPUT"
+      - run: npm publish --access public --provenance --tag ${{ steps.dist-tag.outputs.tag }}
