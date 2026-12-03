@@ -5,6 +5,7 @@ export type GithubAdvisoriesConfig = { repo: string; token?: string | undefined 
 
 const payloadSchema = z.array(z.object({
   ghsa_id: z.string(),
+  summary: z.string().nullish(),
   cve_id: z.string().nullable(),
   html_url: z.string(),
   severity: z.string().nullable(),
@@ -67,7 +68,7 @@ export const githubAdvisories: Adapter<GithubAdvisoriesConfig> = {
       severity: advisory.severity,
       ids: [advisory.ghsa_id, ...(advisory.cve_id ? [advisory.cve_id] : [])],
       cwes: advisory.cwe_ids ?? [],
-      title: null,
+      title: advisory.summary?.trim() || null,
       url: advisory.html_url,
       publishedAt: advisory.published_at,
       updatedAt: advisory.updated_at,

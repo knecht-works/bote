@@ -35,7 +35,7 @@ function fixVersions(affected: string): string | null {
   return upper.filter(version => isComparableVersion('Packagist', version) && !inRanges('Packagist', version, ranges)).join(', ') || null
 }
 
-function toAdvisory(entry: Row, severity: string | null, fallbackUrl: string): SourceAdvisory {
+function toAdvisory(entry: Row, severity: string | null, title: string | null, fallbackUrl: string): SourceAdvisory {
   const ghsa = entry.sources.map(source => source.remoteId).filter(id => id.startsWith('GHSA-'))
   return {
     sourceId: entry.advisoryId,
@@ -44,7 +44,7 @@ function toAdvisory(entry: Row, severity: string | null, fallbackUrl: string): S
     severity,
     ids: [entry.advisoryId, ...(entry.cve ? [entry.cve] : []), ...ghsa],
     cwes: [],
-    title: null,
+    title,
     url: entry.link ?? fallbackUrl,
     publishedAt: `${entry.reportedAt.replace(' ', 'T')}Z`,
     updatedAt: null,
@@ -66,7 +66,9 @@ export const drupalAdvisories: Adapter<Record<string, never>> = {
     return rows(payload).map((entry) => {
       const stated = entry.title.match(/ - ((?:Highly |Moderately |Less |Not )?critical) - /i)?.[1]
       const severity = Object.entries(drupalSeverities).find(([name]) => name.toLowerCase() === stated?.toLowerCase())?.[1] ?? null
-      return toAdvisory(entry, severity, 'https://www.drupal.org/security')
+      // "Drupal core - Less critical - Access bypass - SA-CORE-2020-006": severity and id have their own fields.
+      const [, project, problem] = entry.title.match(/^(.+?) - (?:Highly |Moderately |Less |Not )?critical - (.+?)(?: - SA-[\w-]+)?$/i) ?? []
+      return toAdvisory(entry, severity, project ? `${project}: ${problem}` : entry.title, 'https://www.drupal.org/security')
     })
   },
 }
@@ -86,6 +88,6 @@ export const packagistAdvisories: Adapter<Record<string, never>> = {
   parse(payload) {
     return rows(payload)
       .filter(entry => entry.sources.some(source => source.name === FRIENDS_OF_PHP))
-      .map(entry => toAdvisory(entry, entry.severity ?? null, `https://packagist.org/packages/${entry.packageName}`))
+      .map(entry => toAdvisory(entry, entry.severity ?? null, entry.title.trim() || null, `https://packagist.org/packages/${entry.packageName}`))
   },
 }

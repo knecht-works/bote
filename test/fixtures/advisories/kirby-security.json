@@ -34,7 +34,7 @@
   {
    "affected": ">= 4.7.1, < 4.9.8 || >= 5.0.0, < 5.6.4",
    "fixed": "4.9.8, 5.6.4",
-   "description": "",
+   "description": "File existence disclosure via the router for PHP's built-in server",
    "link": "https://github.com/getkirby/kirby/security/advisories/GHSA-4wg7-c5fw-wm4q",
    "severity": "low",
    "score": 2.3,

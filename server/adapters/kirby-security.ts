@@ -7,6 +7,7 @@ const payloadSchema = z.object({
   incidents: z.array(z.object({
     affected: z.string(),
     fixed: z.string(),
+    description: z.string().nullish(),
     link: z.string(),
     severity: z.string().nullable(),
     cve: z.string().nullable(),
@@ -32,7 +33,7 @@ export const kirbySecurity: Adapter<KirbySecurityConfig> = {
         severity: incident.severity,
         ids,
         cwes: [],
-        title: null,
+        title: incident.description?.trim() || null,
         url: incident.link,
         publishedAt: null,
         updatedAt: null,

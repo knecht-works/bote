@@ -40,7 +40,7 @@ describe('github-advisories adapter', () => {
       severity: 'medium',
       ids: ['GHSA-4rg3-m2h8-grqw'],
       cwes: ['CWE-862'],
-      title: null,
+      title: '"charts/get-new-users-data" lacks a "viewUsers" check',
       url: 'https://github.com/craftcms/cms/security/advisories/GHSA-4rg3-m2h8-grqw',
       publishedAt: '2026-11-02T19:04:30Z',
       updatedAt: '2026-11-02T19:04:30Z',
@@ -196,7 +196,7 @@ describe('drupal-advisories adapter', () => {
       severity: 'low',
       ids: ['SA-CORE-2020-006', 'CVE-2020-13665'],
       cwes: [],
-      title: null,
+      title: 'Drupal core: Access bypass',
       url: 'https://www.drupal.org/sa-core-2020-006',
       publishedAt: '2020-06-17T18:10:58Z',
       updatedAt: null,
@@ -216,6 +216,10 @@ describe('packagist-advisories adapter', () => {
   it('keeps what FriendsOfPHP reports and leaves rows that only GitHub knows to OSV', () => {
     expect(advisories.map(advisory => advisory.sourceId)).toEqual(['PKSA-tfq6-ydd8-dhbf', 'PKSA-2rqz-j593-s85p'])
     expect(advisories[1]).toMatchObject({ severity: 'medium', ids: ['PKSA-2rqz-j593-s85p', 'CVE-2026-55877', 'GHSA-6v8j-33hc-mv84'] })
+  })
+
+  it('keeps the FriendsOfPHP title, which the Unlicense covers', () => {
+    expect(advisories[1]!.title).toBe('symfony/ux-icons XSS via unsanitized SVG content in local files and Iconify on-demand responses')
   })
 
   it('does not take the start of the next branch for a fix version', () => {
@@ -260,6 +264,7 @@ describe('kirby-security adapter', () => {
       ids: ['GHSA-4wg7-c5fw-wm4q'],
       packages: [{ ecosystem: 'Packagist', name: 'getkirby/cms', affected: '>= 4.7.1, < 4.9.8 || >= 5.0.0, < 5.6.4', patched: '4.9.8, 5.6.4' }],
       severity: 'low',
+      title: "File existence disclosure via the router for PHP's built-in server",
       publishedAt: null,
     })
   })
