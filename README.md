@@ -1,8 +1,22 @@
 # Bote
 
-Security notices for PHP and Node web stacks. Bote collects advisories straight from vendors (GitHub repository advisories of the frameworks and of every Craft, Statamic, Kirby and Nuxt plugin, Drupal's advisories for core and modules, FriendsOfPHP, changelogs, Craft's critical release feed, Kirby's security feed) and from OSV, merges them into one data set, and serves it read-only. Matching against your lockfiles always happens on your side: the server never learns which packages you use.
+[![npm](https://img.shields.io/npm/v/@knecht-works/bote?color=CB3837&logo=npm&logoColor=white)](https://www.npmjs.com/package/@knecht-works/bote)
+[![CI](https://github.com/knecht-works/bote/actions/workflows/ci.yml/badge.svg)](https://github.com/knecht-works/bote/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Status: public beta. The format may change until 1.0. Provided without warranty, it is no substitute for your own review.
+Bote collects advisories straight from PHP and Node vendors, merges them into one data set and serves it read-only. Run `npx @knecht-works/bote check` to see if your project is affected. Matching always happens on your side and the server never knows which packages you use.
+
+## Sources
+
+- GitHub repository advisories of the frameworks and of every Craft, Statamic, Kirby and Nuxt plugin
+- Drupal's advisories for core and modules
+- FriendsOfPHP
+- Craft's changelog and critical release feed
+- Statamic's security releases
+- Kirby's security feed
+- OSV, for the reviewed GitHub advisories of all Packagist and npm packages
+
+Missing a source? [Request it](https://github.com/knecht-works/bote/issues/new?template=new-source.yml).
 
 ## Check a project
 
@@ -53,31 +67,6 @@ The public server is `https://bote.knecht.works`. All routes are read-only. Ther
 | `GET /health` | State of every source |
 
 Every notice carries its `sources` and the `license` of the text it shows (`NOASSERTION` where a vendor states none). Titles come from the source; bote generates one only where the source has none (release signals, sources without a title).
-
-## Run the server
-
-```sh
-npm install
-npm run server          # http://localhost:3000, data in ./data
-npm run report -- ../some-project   # data quality and findings for a local project
-```
-
-With Docker and Caddy: copy `deploy/.env.example` to `deploy/.env`, fill it in, then `docker compose -f deploy/compose.yaml up -d`.
-
-| Variable | Meaning |
-|---|---|
-| `GITHUB_TOKEN` | Token without permissions. Raises the GitHub rate limit and turns on the advisories of all plugin repositories |
-| `SENTRY_DSN` | Errors and data problems are reported here. Without it they only go to stderr |
-| `BOTE_DISABLE_SOURCES` | Comma separated source ids to skip |
-| `BOTE_DATA_DIR`, `BOTE_PUBLIC_URL`, `PORT` | Storage location, public address, port |
-
-The database can be deleted at any time. It is rebuilt from the sources, and clients notice the rebuild and reload.
-
-## Add a source
-
-Write an adapter in `server/adapters/` with `fetch` and `parse`, then add one line to `server/sources.ts`. Adapters only map fields. Version ranges, ids, severities, merging and titles are handled once in `server/pipeline.ts`.
-
-When an adapter starts mapping its source differently, bump `PARSE_VERSION` in `server/db.ts`. On the next start bote forgets its ETags and cursors and parses every source again; clients receive the changed notices as normal updates.
 
 ## License
 

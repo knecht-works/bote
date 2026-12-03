@@ -1,0 +1,29 @@
+name: Request a source
+description: Suggest a vendor feed, advisory database or changelog that bote should read
+title: "Source: "
+labels: [enhancement]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: URL
+      description: Where the security information is published (feed, API, advisory page, changelog)
+    validations:
+      required: true
+  - type: input
+    id: packages
+    attributes:
+      label: Packages
+      description: Which packages it covers, with ecosystem (e.g. `packagist:craftcms/cms`, `npm:nuxt`)
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What it adds
+      description: Which advisories or security releases bote currently misses without it
+  - type: input
+    id: license
+    attributes:
+      label: License of the data
+      description: If the source states one
