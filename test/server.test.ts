@@ -1,3 +1,7 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { collect } from '../server/collect.ts'
 import { openDb } from '../server/db.ts'
@@ -232,5 +236,37 @@ describe('collector and routes', () => {
   it('accepts no writes', async () => {
     const response = await h.app.fetch(new Request('http://bote.test/v1/notices', { method: 'POST', body: '{}' }))
     expect([404, 405]).toContain(response.status)
+  })
+})
+
+describe('parse version', () => {
+  it('fetches every source again after an adapter changed, without starting a new generation', () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'bote-')), 'bote.db')
+    const before = openDb(path)
+    before.sourceSucceeded('packagist-advisories', '2026-11-25T10:00:00Z', { advisories: [], snapshot: false, cursor: '1790000000' }, new Map([['https://example.test/a.json', '"abc"']]))
+    const generation = before.generation()
+    before.close()
+
+    const stale = new Database(path)
+    stale.prepare(`UPDATE meta SET value = 'old' WHERE key = 'parse_version'`).run()
+    stale.close()
+
+    const after = openDb(path)
+    expect(after.etags().size).toBe(0)
+    expect(after.sourceStates()[0]!.cursor).toBeNull()
+    expect(after.generation()).toBe(generation)
+    after.close()
+  })
+
+  it('keeps cursors and ETags while the parse version is unchanged', () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'bote-')), 'bote.db')
+    const before = openDb(path)
+    before.sourceSucceeded('packagist-advisories', '2026-11-25T10:00:00Z', { advisories: [], snapshot: false, cursor: '1790000000' }, new Map([['https://example.test/a.json', '"abc"']]))
+    before.close()
+
+    const after = openDb(path)
+    expect(after.etags().size).toBe(1)
+    expect(after.sourceStates()[0]!.cursor).toBe('1790000000')
+    after.close()
   })
 })

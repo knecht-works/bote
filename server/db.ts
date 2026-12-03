@@ -25,6 +25,9 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `
 
+// Bump when an adapter maps its source differently: the next run fetches and parses every source again.
+export const PARSE_VERSION = '2'
+
 const toNotices = (rows: unknown[]) => (rows as { json: string }[]).map(row => JSON.parse(row.json) as Notice)
 const issueKey = (issue: Issue) => JSON.stringify([issue.source, issue.noticeId, issue.code, issue.raw])
 
@@ -35,6 +38,14 @@ export function openDb(path: string) {
   sqlite.prepare(`INSERT OR IGNORE INTO meta (key, value) VALUES ('generation', ?), ('seq', '0'), ('needs_rebuild', '1')`).run(randomUUID())
 
   const meta = (key: string) => (sqlite.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string }).value
+
+  const parsedWith = sqlite.prepare(`SELECT value FROM meta WHERE key = 'parse_version'`).get() as { value: string } | undefined
+  if (parsedWith?.value !== PARSE_VERSION) {
+    sqlite.transaction(() => {
+      sqlite.exec('DELETE FROM http_cache; UPDATE source_state SET cursor = NULL;')
+      sqlite.prepare(`INSERT INTO meta (key, value) VALUES ('parse_version', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`).run(PARSE_VERSION)
+    })()
+  }
 
   return {
     close: () => sqlite.close(),

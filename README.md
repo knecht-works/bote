@@ -77,6 +77,8 @@ The database can be deleted at any time. It is rebuilt from the sources, and cli
 
 Write an adapter in `server/adapters/` with `fetch` and `parse`, then add one line to `server/sources.ts`. Adapters only map fields. Version ranges, ids, severities, merging and titles are handled once in `server/pipeline.ts`.
 
+When an adapter starts mapping its source differently, bump `PARSE_VERSION` in `server/db.ts`. On the next start bote forgets its ETags and cursors and parses every source again; clients receive the changed notices as normal updates.
+
 ## License
 
 Code: MIT. Data: per notice, see its `license` field.
