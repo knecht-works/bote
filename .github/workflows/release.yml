@@ -2,22 +2,17 @@ name: Release
 
 on:
   push:
-    tags:
-      - 'v*.*.*'
+    branches: [main]
 
 jobs:
-  publish:
+  release:
     runs-on: ubuntu-latest
     permissions:
+      contents: write
+      pull-requests: write
       id-token: write
-      contents: read
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Ensure stable releases point to a commit on main
-        if: ${{ !contains(github.ref_name, '-') }}
-        run: git merge-base --is-ancestor ${{ github.sha }} origin/main
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -27,8 +22,11 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
-      - name: Determine npm dist-tag
-        id: dist-tag
-        run: echo "tag=$([[ '${{ github.ref_name }}' == *-* ]] && echo rc || echo latest)" >> "$GITHUB_OUTPUT"
-      - run: npm publish --access public --provenance --tag ${{ steps.dist-tag.outputs.tag }}
+      - name: Create release PR or publish to npm
+        uses: changesets/action@v1
+        with:
+          publish: npm run release
+          commit: "chore: version packages"
+          title: "chore: version packages"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
