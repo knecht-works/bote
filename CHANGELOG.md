@@ -1,5 +1,11 @@
 # @knecht-works/bote
 
+## 0.0.4
+
+### Patch Changes
+
+- [`554a477`](https://github.com/knecht-works/bote/commit/554a477ec87cb1ad37bc692e96f63424f26d43c6) Thanks [@samuelreichor](https://github.com/samuelreichor)! - Adjust Readme
+
 ## 0.0.3
 
 ### Patch Changes
