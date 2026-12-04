@@ -24,6 +24,7 @@ const advisoryRepos = [
   'livewire/livewire',
   'filamentphp/filament',
   'statamic/cms',
+  'symfony/symfony',
   'nuxt/nuxt',
   'vercel/next.js',
   'vitejs/vite',
