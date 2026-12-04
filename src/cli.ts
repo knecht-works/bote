@@ -55,8 +55,8 @@ async function main(): Promise<number> {
   }
 
   const directory = positionals[1] ?? '.'
-  const lockfiles = ['composer.lock', 'package-lock.json'].map(name => join(directory, name)).filter(path => existsSync(path))
-  if (lockfiles.length === 0) throw new Error(`No composer.lock or package-lock.json found in ${directory}`)
+  const lockfiles = ['composer.lock', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock'].map(name => join(directory, name)).filter(path => existsSync(path))
+  if (lockfiles.length === 0) throw new Error(`No composer.lock, package-lock.json, pnpm-lock.yaml or yarn.lock found in ${directory}`)
   const packages = lockfiles.flatMap(path => parseLockfile(path, readFileSync(path, 'utf8')))
   const composerJson = join(directory, 'composer.json')
   const ignoreIds = existsSync(composerJson) ? parseComposerIgnores(readFileSync(composerJson, 'utf8')) : []

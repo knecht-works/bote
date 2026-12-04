@@ -187,7 +187,7 @@ describe('client against a running server', () => {
     it('exits with 2 when there is nothing to check', async () => {
       const { code, stdout } = await cli(mkdtempSync(join(tmpdir(), 'bote-empty-')))
       expect(code).toBe(2)
-      expect(stdout).toContain('No composer.lock or package-lock.json')
+      expect(stdout).toContain('No composer.lock, package-lock.json, pnpm-lock.yaml or yarn.lock')
     })
   })
 })

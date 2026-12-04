@@ -24,7 +24,7 @@ Missing a source? [Request it](https://github.com/knecht-works/bote/issues/new?t
 npx @knecht-works/bote check
 ```
 
-Reads `composer.lock` and `package-lock.json` in the current directory, downloads the notices once, matches locally and exits with `1` when a finding reaches the chosen severity.
+Reads `composer.lock`, `package-lock.json`, `pnpm-lock.yaml` and `yarn.lock` in the current directory, downloads the notices once, matches locally and exits with `1` when a finding reaches the chosen severity.
 
 | Option | Meaning |
 |---|---|
@@ -71,6 +71,8 @@ const plan = await planUpdates('Packagist', packages, await loadNotices(), { roo
 - `blocked`: fixes that no release of a requiring package allows yet, or none that runs on the platform, with `blockedBy`: the package and version whose constraint `on` a dependency or `php` excludes the fix
 - `unresolved`: fixes that depend on a package the registry does not know, such as one from a private repository or a branch
 - `unfixed`: packages without a fixed release
+
+Lockfiles of npm (`package-lock.json`), pnpm (`pnpm-lock.yaml`, lockfile 5 to 9) and yarn (`yarn.lock`, classic and 2+) are read, as is `composer.lock`. yarn keeps every locked package that still fits, even on an update, so in a yarn project `transitive` lists fixes that resolving the package and the packages that require it again brings (remove their entries from `yarn.lock` and run `yarn install`). yarn.lock does not tell dev packages apart.
 
 `platform` is the PHP version and extensions to resolve against, like Composer's `config.platform`; `parseManifest` reads it from there. With `dev: false` only production fixes are planned, while dev packages still constrain them. When the release that closes everything is out of reach, the plan falls back to one that closes part of it and lists the rest under `open`.
 
