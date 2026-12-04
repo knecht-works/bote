@@ -1,5 +1,11 @@
 # @knecht-works/bote
 
+## 0.2.1
+
+### Patch Changes
+
+- [`4a18d70`](https://github.com/knecht-works/bote/commit/4a18d70986236e880124836af7a01ffd1cd5f0c5) Thanks [@samuelreichor](https://github.com/samuelreichor)! - The planner prefers a release the manifest allows over one past it, so a Composer package is no longer moved to a new major that closes fewer issues only because the allowed release needs one more dependency raised
+
 ## 0.2.0
 
 ### Minor Changes
