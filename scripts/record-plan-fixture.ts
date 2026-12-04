@@ -300,6 +300,9 @@ async function npmTruth(lockName: string, packages: InstalledPackage[], lock: st
     writeFileSync(join(dir, lockName), lock)
     // The plan may raise a requirer within its range too, which yarn does only when that one is resolved again as well.
     const content = await updateLock(dir, lockName, lock, manifest, ancestors).finally(() => rmSync(dir, { recursive: true, force: true }))
+    // Every lockfile records the ranges of the project, so it stays the same only when the package manager gave up without
+    // saying so (pnpm 10 on some peer trees).
+    if (manifest !== manifestContent && content === lock) throw new Error('the lockfile was not written')
     return parseLockfile(lockName, content)
   }
   const after = await updated(manifestContent)
