@@ -200,8 +200,8 @@ export async function planUpdates(ecosystem: Ecosystem, packages: InstalledPacka
     const requirers = self ? requirersOf(self) : []
     const scored: { release: Release; raises: number }[] = []
     for (const release of list) {
-      // A requirer that excludes the release has to move too.
-      let raises = 0
+      // A requirer that excludes the release has to move too, and so does a manifest constraint.
+      let raises = allows(release.version, roots.get(owner)) ? 0 : 1
       for (const r of requirers) if (!allows(release.version, await constraintOf(r, owner))) raises++
       let possible = true
       for (const [name, constraint] of Object.entries(release.requires)) {

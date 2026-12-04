@@ -293,6 +293,23 @@ describe('planUpdates', () => {
     expect(plan.transitive.map(summary)).toEqual(['symfony/http-kernel 6.4.50 -> 6.4.51 closes KERNEL-1'])
   })
 
+  it('prefers raising a dependency over a release the manifest excludes', async () => {
+    const plan = await planUpdates('Packagist', [
+      composer('verbb/formie', '3.1.53', { 'verbb/base': '^3.0.20' }),
+      composer('verbb/base', '3.0.20'),
+    ], [notice('FORMIE-1', 'verbb/formie', '>= 3.0.0, < 3.3.0', '3.3.0')], {
+      roots: { 'verbb/formie': '^3.1.53' },
+      versions: fakeVersions({
+        'verbb/formie': [
+          { version: '3.3.0', requires: { 'verbb/base': '^3.0.23' } },
+          { version: '4.0.0', requires: { 'verbb/base': '^3.0.20' } },
+        ],
+        'verbb/base': [{ version: '3.0.23', requires: {} }],
+      }),
+    })
+    expect(plan.updates.map(u => `${u.package} -> ${u.target} ${u.constraintAllows}`)).toEqual(['verbb/formie -> 3.3.0 true'])
+  })
+
   it('caps a shared npm copy at what a requirer asks for after its own requirer moves', async () => {
     const plan = await planUpdates('npm', [
       npm('webpack-dev-server', '3.11.0', { sockjs: '0.3.20' }),
