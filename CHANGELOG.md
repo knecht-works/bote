@@ -1,5 +1,11 @@
 # @knecht-works/bote
 
+## 0.2.0
+
+### Minor Changes
+
+- [`5c6fde8`](https://github.com/knecht-works/bote/commit/5c6fde88348d0dd788652780b226d01d6ba77827) Thanks [@samuelreichor](https://github.com/samuelreichor)! - `planProject` plans a whole project from its files: it picks the lockfile per ecosystem the way the package managers do (the one `packageManager` in package.json names first), reads the manifest and the ignored ids, and returns the issues, the actions that close them sorted by kind and severity, the issues the updates close everywhere, and files it could not read. `affects` tells whether a notice published later concerns a planned project, without planning it again. `watchNotices` loads the notices once and keeps them current over the stream. `createPlanner` runs `planProject` on a worker thread, so planning never stalls a server
+
 ## 0.1.0
 
 ### Minor Changes
