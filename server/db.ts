@@ -35,7 +35,9 @@ export function openDb(path: string) {
   const sqlite = new Database(path)
   sqlite.pragma('journal_mode = WAL')
   sqlite.exec(SCHEMA)
-  sqlite.prepare(`INSERT OR IGNORE INTO meta (key, value) VALUES ('generation', ?), ('seq', '0'), ('needs_rebuild', '1')`).run(randomUUID())
+  sqlite.prepare(`INSERT OR IGNORE INTO meta (key, value) VALUES ('generation', ?), ('seq', '0')`).run(randomUUID())
+  // A deploy can change how notices are built, so the first run after a start builds them again.
+  sqlite.prepare(`INSERT INTO meta (key, value) VALUES ('needs_rebuild', '1') ON CONFLICT (key) DO UPDATE SET value = '1'`).run()
 
   const meta = (key: string) => (sqlite.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string }).value
 

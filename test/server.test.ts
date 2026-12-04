@@ -239,6 +239,20 @@ describe('collector and routes', () => {
   })
 })
 
+describe('restart', () => {
+  it('builds the notices again on the first run after a start', () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'bote-')), 'bote.db')
+    const before = openDb(path)
+    before.applyNotices([])
+    expect(before.needsRebuild()).toBe(false)
+    before.close()
+
+    const after = openDb(path)
+    expect(after.needsRebuild()).toBe(true)
+    after.close()
+  })
+})
+
 describe('parse version', () => {
   it('fetches every source again after an adapter changed, without starting a new generation', () => {
     const path = join(mkdtempSync(join(tmpdir(), 'bote-')), 'bote.db')
