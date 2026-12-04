@@ -41,8 +41,7 @@ export function linkedRepoAdvisory(link: string | null): { repo: string; ghsa: s
 }
 
 function toAdvisory(entry: Row, severity: string | null, title: string | null, fallbackUrl: string): SourceAdvisory {
-  const linked = linkedRepoAdvisory(entry.link)?.ghsa
-  const ghsa = [...new Set([...entry.sources.map(source => source.remoteId).filter(id => id.startsWith('GHSA-')), ...(linked ? [linked] : [])])]
+  const ghsa = entry.sources.map(source => source.remoteId).filter(id => id.startsWith('GHSA-'))
   return {
     sourceId: entry.advisoryId,
     kind: 'advisory',

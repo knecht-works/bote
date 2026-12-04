@@ -252,10 +252,17 @@ function groupByIds(contributions: Contribution[]): Contribution[][] {
   return [...groups.values()]
 }
 
+// Read at every rebuild, so an entry stored before its link counted still merges with the advisory it links to.
+function withLinkedGhsa(contribution: Contribution): Contribution {
+  const ghsa = contribution.advisory.url.match(/^https:\/\/github\.com\/(?:[^/]+\/[^/]+\/security\/)?advisories\/(GHSA-[\w-]+)$/)?.[1]
+  if (contribution.advisory.kind !== 'advisory' || !ghsa || contribution.advisory.ids.includes(ghsa)) return contribution
+  return { ...contribution, advisory: { ...contribution.advisory, ids: [...contribution.advisory.ids, ghsa] } }
+}
+
 export function buildNotices(contributions: Contribution[], sources: Map<string, SourceInfo>): { notices: BuiltNotice[]; issues: Issue[] } {
   const order = [...sources.keys()]
   const rank = ({ source }: Contribution) => (sources.get(source)!.vendor ? 0 : order.length) + order.indexOf(source)
-  const known = contributions.filter(({ source }) => sources.has(source)).toSorted((a, b) => rank(a) - rank(b))
+  const known = contributions.filter(({ source }) => sources.has(source)).map(withLinkedGhsa).toSorted((a, b) => rank(a) - rank(b))
 
   const issues: Issue[] = []
   const advisories = groupByIds(known.filter(({ advisory }) => advisory.kind === 'advisory'))

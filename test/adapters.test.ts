@@ -264,7 +264,7 @@ describe('github-linked adapter', () => {
   }
   const api = 'https://api.github.com/repos/Spomky-Labs/cbor-php/security-advisories'
 
-  it('takes the severity of the repository advisory a FriendsOfPHP entry links to and merges them by its GHSA id', async () => {
+  it('takes the severity of the repository advisory a FriendsOfPHP entry links to and merges them by the GHSA id in the link', async () => {
     const http = fakeHttp({
       'https://packagist.org/api/security-advisories/?updatedSince=0': { body: JSON.stringify(packagist) },
       [`${api}/GHSA-388j-mw2g-rx5f`]: { body: JSON.stringify(repoAdvisory) },
@@ -277,7 +277,7 @@ describe('github-linked adapter', () => {
     expect(linked.map(a => [a.sourceId, a.packages.map(p => p.name)])).toEqual([['GHSA-388j-mw2g-rx5f', ['Spomky-Labs/cbor-php']]])
 
     const fromPackagist = packagistAdvisories.parse(packagist, {})[0]!
-    expect(fromPackagist.ids).toContain('GHSA-388j-mw2g-rx5f')
+    expect(fromPackagist.ids).toEqual(['PKSA-GHSA-388j-mw2g-rx5f'])
     const { notices } = buildNotices([
       { source: 'packagist-advisories', firstSeenAt: '2026-09-01T00:00:00Z', advisory: fromPackagist },
       { source: 'github-linked', firstSeenAt: '2026-09-01T00:00:00Z', advisory: linked[0]! },
