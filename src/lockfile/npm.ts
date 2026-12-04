@@ -1,26 +1,26 @@
-import { z } from 'zod'
+import { z } from 'zod/mini'
 import type { InstalledPackage } from '../types.ts'
 
-const ranges = z.record(z.string(), z.string()).optional()
+const ranges = z.optional(z.record(z.string(), z.string()))
 const lockedPackage = z.object({
-  name: z.string().optional(),
-  version: z.string().optional(),
-  dev: z.boolean().optional(),
-  link: z.boolean().optional(),
+  name: z.optional(z.string()),
+  version: z.optional(z.string()),
+  dev: z.optional(z.boolean()),
+  link: z.optional(z.boolean()),
   dependencies: ranges,
   optionalDependencies: ranges,
   peerDependencies: ranges,
 })
 type LegacyDependency = { version?: string | undefined; dev?: boolean | undefined; requires?: Record<string, string> | undefined; dependencies?: Record<string, LegacyDependency> | undefined }
-const legacyDependency: z.ZodType<LegacyDependency> = z.object({
-  version: z.string().optional(),
-  dev: z.boolean().optional(),
+const legacyDependency: z.ZodMiniType<LegacyDependency> = z.object({
+  version: z.optional(z.string()),
+  dev: z.optional(z.boolean()),
   requires: ranges,
-  dependencies: z.lazy(() => z.record(z.string(), legacyDependency)).optional(),
+  dependencies: z.optional(z.lazy(() => z.record(z.string(), legacyDependency))),
 })
 const packageLock = z.object({
-  packages: z.record(z.string(), lockedPackage).optional(),
-  dependencies: z.record(z.string(), legacyDependency).optional(),
+  packages: z.optional(z.record(z.string(), lockedPackage)),
+  dependencies: z.optional(z.record(z.string(), legacyDependency)),
 })
 
 export function parsePackageLock(content: string): InstalledPackage[] {

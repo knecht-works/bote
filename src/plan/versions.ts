@@ -1,11 +1,11 @@
-import { z } from 'zod'
+import { z } from 'zod/mini'
 import { packageRequires, platformRequires } from '../lockfile/composer.ts'
 import type { Ecosystem } from '../types.ts'
 
 export type Release = { version: string; requires: Record<string, string>; platform?: Record<string, string>; conflicts?: Record<string, string> }
 export type VersionsOptions = { fetch?: typeof fetch }
 
-const ranges = z.record(z.string(), z.string()).optional()
+const ranges = z.optional(z.record(z.string(), z.string()))
 const npmDocument = z.object({
   versions: z.record(z.string(), z.object({ dependencies: ranges, optionalDependencies: ranges, peerDependencies: ranges })),
 })
@@ -17,8 +17,8 @@ function expandPackagist(entries: Record<string, unknown>[]): Release[] {
   return entries.map((entry) => {
     current = { ...current, ...entry }
     for (const [key, value] of Object.entries(entry)) if (value === '__unset') delete current[key]
-    const require = ranges.catch(undefined).parse(current.require)
-    const conflict = ranges.catch(undefined).parse(current.conflict)
+    const require = z.catch(ranges, undefined).parse(current.require)
+    const conflict = z.catch(ranges, undefined).parse(current.conflict)
     return { version: String(current.version), requires: packageRequires(require), platform: platformRequires(require), ...(conflict ? { conflicts: packageRequires(conflict) } : {}) }
   })
 }

@@ -1,25 +1,25 @@
 import { parseAllDocuments } from 'yaml'
-import { z } from 'zod'
+import { z } from 'zod/mini'
 import type { InstalledPackage } from '../types.ts'
 
-const versions = z.record(z.string(), z.string()).optional()
+const versions = z.optional(z.record(z.string(), z.string()))
 const entry = z.object({
-  dev: z.enum(['true', 'false']).transform(value => value === 'true').optional(),
+  dev: z.optional(z.pipe(z.enum(['true', 'false']), z.transform(value => value === 'true'))),
   dependencies: versions,
   optionalDependencies: versions,
   peerDependencies: versions,
 })
 const importer = z.object({
-  dependencies: z.record(z.string(), z.union([z.string(), z.object({ version: z.string() })])).optional(),
-  optionalDependencies: z.record(z.string(), z.union([z.string(), z.object({ version: z.string() })])).optional(),
+  dependencies: z.optional(z.record(z.string(), z.union([z.string(), z.object({ version: z.string() })]))),
+  optionalDependencies: z.optional(z.record(z.string(), z.union([z.string(), z.object({ version: z.string() })]))),
 })
 const lockfile = z.object({
   lockfileVersion: z.union([z.string(), z.number()]),
-  importers: z.record(z.string(), importer).optional(),
+  importers: z.optional(z.record(z.string(), importer)),
   dependencies: importer.shape.dependencies,
   optionalDependencies: importer.shape.optionalDependencies,
-  packages: z.record(z.string(), entry.nullable()).optional(),
-  snapshots: z.record(z.string(), entry.nullable()).optional(),
+  packages: z.optional(z.record(z.string(), z.nullable(entry))),
+  snapshots: z.optional(z.record(z.string(), z.nullable(entry))),
 })
 
 // Lockfile 5 writes /name/1.0.0_peer, 6 writes /name@1.0.0(peer) and 9 name@1.0.0(peer).

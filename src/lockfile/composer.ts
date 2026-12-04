@@ -1,10 +1,10 @@
-import { z } from 'zod'
+import { z } from 'zod/mini'
 import type { InstalledPackage } from '../types.ts'
 
-const lockedPackage = z.object({ name: z.string(), version: z.string(), require: z.record(z.string(), z.string()).nullish(), replace: z.record(z.string(), z.string()).nullish(), conflict: z.record(z.string(), z.string()).nullish() })
+const lockedPackage = z.object({ name: z.string(), version: z.string(), require: z.nullish(z.record(z.string(), z.string())), replace: z.nullish(z.record(z.string(), z.string())), conflict: z.nullish(z.record(z.string(), z.string())) })
 const composerLock = z.object({
   'packages': z.array(lockedPackage),
-  'packages-dev': z.array(lockedPackage).nullish(),
+  'packages-dev': z.nullish(z.array(lockedPackage)),
 })
 
 // php, ext-* and lib-* are platform requirements, not packages.
@@ -29,12 +29,12 @@ export function parseComposerLock(content: string): InstalledPackage[] {
   return [...toInstalled(lock.packages, false), ...toInstalled(lock['packages-dev'] ?? [], true)]
 }
 
-const idList = z.union([z.array(z.string()), z.record(z.string(), z.unknown()).transform(Object.keys)]).optional()
+const idList = z.optional(z.union([z.array(z.string()), z.pipe(z.record(z.string(), z.unknown()), z.transform(Object.keys))]))
 const composerJson = z.object({
-  config: z.object({
-    policy: z.object({ advisories: z.object({ 'ignore-id': idList }).optional() }).optional(),
-    audit: z.object({ ignore: idList }).optional(),
-  }).optional(),
+  config: z.optional(z.object({
+    policy: z.optional(z.object({ advisories: z.optional(z.object({ 'ignore-id': idList })) })),
+    audit: z.optional(z.object({ ignore: idList })),
+  })),
 })
 
 export function parseComposerIgnores(content: string): string[] {

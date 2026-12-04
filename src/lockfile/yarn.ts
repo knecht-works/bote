@@ -1,5 +1,5 @@
 import { parse } from 'yaml'
-import { z } from 'zod'
+import { z } from 'zod/mini'
 import type { InstalledPackage } from '../types.ts'
 
 // "string-width-cjs": "npm:string-width@^4.2.0" installs string-width.
@@ -70,11 +70,11 @@ function parseClassic(content: string): InstalledPackage[] {
   return collect(entries)
 }
 
-const ranges = z.record(z.string(), z.string()).optional()
+const ranges = z.optional(z.record(z.string(), z.string()))
 const berryEntry = z.object({
-  version: z.string().optional(),
-  resolution: z.string().optional(),
-  linkType: z.string().optional(),
+  version: z.optional(z.string()),
+  resolution: z.optional(z.string()),
+  linkType: z.optional(z.string()),
   dependencies: ranges,
   peerDependencies: ranges,
   optionalDependencies: ranges,

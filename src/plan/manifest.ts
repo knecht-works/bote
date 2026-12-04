@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from 'zod/mini'
 import { packageRequires, platformRequires } from '../lockfile/composer.ts'
 
 export type Manifest = {
@@ -8,8 +8,8 @@ export type Manifest = {
   platform: Record<string, string>
 }
 
-const requirements = z.record(z.string(), z.string()).optional()
-const composerJson = z.object({ 'require': requirements, 'require-dev': requirements, 'config': z.object({ platform: z.record(z.string(), z.union([z.string(), z.literal(false)])).optional() }).optional() })
+const requirements = z.optional(z.record(z.string(), z.string()))
+const composerJson = z.object({ 'require': requirements, 'require-dev': requirements, 'config': z.optional(z.object({ platform: z.optional(z.record(z.string(), z.union([z.string(), z.literal(false)]))) })) })
 const packageJson = z.object({ dependencies: requirements, devDependencies: requirements, optionalDependencies: requirements })
 
 export function parseManifest(filename: string, content: string): Manifest {
