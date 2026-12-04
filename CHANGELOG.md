@@ -1,5 +1,15 @@
 # @knecht-works/bote
 
+## 0.1.0
+
+### Minor Changes
+
+- [`02342b4`](https://github.com/knecht-works/bote/commit/02342b468ff0876cb879425ec04fd0ba361094a7) Thanks [@samuelreichor](https://github.com/samuelreichor)! - `planUpdates` tells which version to install and which issues it closes, including fixes that only a newer release of a requiring package allows. It follows how Composer and npm resolve: Composer `replace` and `conflict`, the PHP platform, and the copies npm nests per requirer. A fix that no release allows is listed under `blocked` with the package holding it back, one that depends on a package the registry does not know under `unresolved`, and a fix found blocked never leaves its updates behind on the plan
+
+- [`548a5b0`](https://github.com/knecht-works/bote/commit/548a5b0da101c1f56895177489f7e40c0428c749) Thanks [@samuelreichor](https://github.com/samuelreichor)! - `yarn.lock` (classic and yarn 2+) and `pnpm-lock.yaml` are read next to `composer.lock` and `package-lock.json`, by the library and the CLI
+
+- [`2412045`](https://github.com/knecht-works/bote/commit/24120455ed6ae9d4c1aaf5ed9c6a66c0f3a2d923) Thanks [@samuelreichor](https://github.com/samuelreichor)! - bote validates with `zod/mini`, so bundles that include it get smaller
+
 ## 0.0.5
 
 ### Patch Changes
