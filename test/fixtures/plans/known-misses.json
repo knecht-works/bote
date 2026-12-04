@@ -42,5 +42,19 @@
   ],
   "project-70.composer.json.gz": [
     "transitive: symfony/filesystem v6.4.30 -> v6.4.50"
+  ],
+  "project-72.yarn.json.gz": [
+    "blocked: zod 3.25.67 -> 4.6.6 by {\"package\":\"chromium-bidi\",\"version\":\"7.3.1\",\"on\":\"zod\",\"constraint\":\"^3.24.1\"}"
+  ],
+  "project-75.pnpm.json.gz": [
+    "transitive: minimatch 9.0.5 -> 11.0.1"
+  ],
+  "project-77.pnpm.json.gz": [
+    "transitive: @vue/shared 3.5.16 -> 3.5.47"
+  ],
+  "project-79.pnpm.json.gz": [
+    "blocked: minimatch 9.0.9 -> 11.0.8 by {\"package\":\"archiver-utils\",\"version\":\"5.0.2\",\"on\":\"glob\",\"constraint\":\"^10.0.0\"}",
+    "transitive: @simple-git/argv-parser 1.1.1 -> 2.0.1",
+    "transitive: simple-git 3.36.0 -> 4.0.2"
   ]
 }
