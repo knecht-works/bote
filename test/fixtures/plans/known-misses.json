@@ -2,7 +2,6 @@
   "project-04.npm.json.gz": [
     "blocked: ejs 2.7.1 -> 3.1.10 by {\"package\":\"ferdi\",\"version\":\"0.0.21\",\"on\":\"mem-fs-editor\",\"constraint\":\"^5.1.0\"}",
     "blocked: tough-cookie 2.4.3 -> 4.1.3 by {\"package\":\"request\",\"version\":\"2.88.0\",\"on\":\"tough-cookie\",\"constraint\":\"~2.5.0\"}",
-    "transitive: lodash.template 4.5.0 -> 4.18.0",
     "transitive: uuid 3.3.3 -> 11.1.1",
     "transitive: websocket-driver 0.7.3 -> 0.8.2",
     "update: svgo 1.3.2 -> 2.8.4"
@@ -23,8 +22,7 @@
     "transitive: minimatch 9.0.5 -> 11.0.1"
   ],
   "project-23.npm.json.gz": [
-    "transitive: minimatch 9.0.5 -> 11.0.8",
-    "transitive: nuxt 4.1.0 -> 4.7.0"
+    "transitive: minimatch 9.0.5 -> 11.0.8"
   ],
   "project-25.npm.json.gz": [
     "blocked: minimatch 10.2.4 -> 11.0.8 by {\"package\":\"archiver\",\"version\":\"7.0.1\",\"on\":\"readdir-glob\",\"constraint\":\"^3.0.0\"}",
@@ -37,8 +35,6 @@
     "transitive: cookie 0.4.0 -> 0.7.1",
     "transitive: defu 3.2.2 -> 6.1.5",
     "transitive: defu 4.0.1 -> 6.1.5",
-    "transitive: html-minifier 4.0.0 -> 5.0.1",
-    "transitive: lodash.template 4.5.0 -> 4.18.0",
     "transitive: semver 7.0.0 -> 7.5.2"
   ],
   "project-39.npm.json.gz": [

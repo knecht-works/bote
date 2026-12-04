@@ -12,6 +12,9 @@ const fixtures = existsSync(root) ? readdirSync(root).filter(file => file.endsWi
 const known = existsSync(new URL('known-misses.json', root)) ? JSON.parse(readFileSync(new URL('known-misses.json', root), 'utf8')) as Record<string, string[]> : {}
 const unknown = (file: string, kind: string, wrong: string[]) => wrong.map(entry => `${kind}: ${entry}`).filter(entry => !known[file]?.includes(entry))
 
+// The truth judges only findings with a fixed version.
+const judged = <T extends { fixedVersion: string | null }>(fix: { closes: T[] }) => fix.closes.filter(f => f.fixedVersion !== null)
+
 describe.each(fixtures)('plan of %s', (file) => {
   const fixture = JSON.parse(gunzipSync(readFileSync(new URL(file, root))).toString('utf8')) as PlanFixture
   const plan = planUpdates(fixture.ecosystem, fixture.packages, fixture.notices, {
@@ -29,7 +32,7 @@ describe.each(fixtures)('plan of %s', (file) => {
 
   it('promises a plain update only what the plain update brings', async () => {
     const wrong = (await plan).transitive
-      .filter(fix => fix.closes.some(f => !truthOf(fix)?.plainCloses.includes(f.id)))
+      .filter(fix => judged(fix).some(f => !truthOf(fix)?.plainCloses.includes(f.id)))
       .map(fix => `${fix.package} ${fix.installed} -> ${fix.target}`)
     expect(unknown(file, 'transitive', wrong)).toEqual([])
   })
@@ -45,7 +48,7 @@ describe.each(fixtures)('plan of %s', (file) => {
   it('suggests only updates that can be installed', async () => {
     const wrong = (await plan).updates
       .flatMap(update => [update, ...update.unlocks])
-      .filter(fix => fix.closes.length > 0 && verdictAt(fix) === false && !fix.closes.every(f => truthOf(fix)?.plainCloses.includes(f.id)))
+      .filter(fix => fix.closes.length > 0 && verdictAt(fix) === false && !judged(fix).every(f => truthOf(fix)?.plainCloses.includes(f.id)))
       .map(fix => `${fix.package} ${fix.installed} -> ${fix.target}`)
     expect(unknown(file, 'update', wrong)).toEqual([])
   })
