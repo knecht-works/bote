@@ -14,7 +14,7 @@ import { createApp } from '../server/http.ts'
 import type { App } from '../server/http.ts'
 import { renderFiles } from '../server/publish.ts'
 import type { Source, SourceAdvisory } from '../server/types.ts'
-import { loadNotices, subscribe } from '../src/index.ts'
+import { loadNotices, subscribe, watchNotices } from '../src/index.ts'
 import type { Notice } from '../src/index.ts'
 
 const run = promisify(execFile)
@@ -157,6 +157,19 @@ describe('client against a running server', () => {
     await expect.poll(() => received.map(notice => notice.id)).toEqual(['GHSA-aaaa-aaaa-aaaa'])
     subscription.close()
     expect(errors[0]!.message).toContain('rebuilt')
+  })
+
+  it('keeps the loaded notices current and replays what came after since', async () => {
+    answer = [...answer, advisory('GHSA-bbbb-bbbb-bbbb')]
+    await collectNow()
+    const received: string[] = []
+    const watch = watchNotices({ baseUrl, since: 1, onNotice: notice => received.push(notice.id) })
+    expect((await watch.notices()).map(n => n.id).toSorted()).toEqual(['GHSA-aaaa-aaaa-aaaa', 'GHSA-bbbb-bbbb-bbbb'])
+    await expect.poll(() => received).toEqual(['GHSA-bbbb-bbbb-bbbb'])
+    answer = [advisory('GHSA-bbbb-bbbb-bbbb'), advisory('GHSA-cccc-cccc-cccc')]
+    await collectNow()
+    await expect.poll(async () => (await watch.notices()).map(n => n.id).toSorted()).toEqual(['GHSA-bbbb-bbbb-bbbb', 'GHSA-cccc-cccc-cccc'])
+    watch.close()
   })
 
   const cli = (directory: string, ...args: string[]) =>

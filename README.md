@@ -76,6 +76,29 @@ Lockfiles of npm (`package-lock.json`), pnpm (`pnpm-lock.yaml`, lockfile 5 to 9)
 
 `platform` is the PHP version and extensions to resolve against, like Composer's `config.platform`; `parseManifest` reads it from there. With `dev: false` only production fixes are planned, while dev packages still constrain them. When the release that closes everything is out of reach, the plan falls back to one that closes part of it and lists the rest under `open`.
 
+### Plan a project
+
+```ts
+import { affects, planProject, watchNotices } from '@knecht-works/bote'
+
+const feed = watchNotices({ onNotice: notice => affects(plan, notice) && planAgain() })
+const plan = await planProject({ 'composer.json': composerJson, 'composer.lock': composerLock }, { notices: await feed.notices() })
+```
+
+A large lockfile computes for seconds. A server plans with `createPlanner().plan(files, { notices })` instead, which runs `planProject` on a worker thread and keeps the loaded releases for an hour.
+
+`watchNotices` loads the notices once and keeps the list current over the stream; `since` replays what came after a sequence number through `onNotice`, so a service can catch up after a restart.
+
+`planProject` takes the files of the project root (`PROJECT_FILES` lists them, missing ones can be left out) and does the rest: it picks one lockfile per ecosystem the way the package managers do, preferring the one `packageManager` in package.json names, reads the manifest and the ids `composer.json` ignores, and plans each with `planUpdates`. Composer dev packages are left out, since they never reach production, while a Node build bundles its devDependencies. The result has:
+
+- `issues`: every open issue once, worst first
+- `actions`: what to do, sorted by kind (`update`, `refresh`, `blocked`, `unresolved`, `unfixed`) and severity, each with the issue ids it `closes` and leaves `open`
+- `closable`: the issue ids the `update` and `refresh` actions close everywhere they occur
+- `lockfiles`: what was planned, with the `command` of a plain update
+- `problems`: files that were there but could not be read
+- `installed` and `ignoreIds`: what `affects` matches a later notice against
+- `seq`: the highest sequence number of the notices planned against, to pass to `subscribe` as `since`
+
 ## HTTP interface
 
 The public server is `https://bote.knecht.works`. All routes are read-only. There are no accounts, keys or cookies.
