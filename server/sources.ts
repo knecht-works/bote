@@ -25,6 +25,7 @@ const advisoryRepos = [
   'filamentphp/filament',
   'statamic/cms',
   'symfony/symfony',
+  'twigphp/Twig',
   'nuxt/nuxt',
   'vercel/next.js',
   'vitejs/vite',
