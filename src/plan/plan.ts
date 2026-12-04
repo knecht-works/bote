@@ -52,7 +52,11 @@ export async function planUpdates(ecosystem: Ecosystem, packages: InstalledPacka
         const replacer = replacedBy.get(name)
         return replacer === undefined ? [[name, constraint]] : replacer === null ? [] : [[replacer, constraint]]
       }))
-  const installed = packages.filter(p => p.ecosystem === ecosystem).map(p => p.requires ? { ...p, requires: redirect(p.requires) } : p)
+  const installed = packages.filter(p => p.ecosystem === ecosystem).map(p => ({
+    ...p,
+    ...(p.requires ? { requires: redirect(p.requires) } : {}),
+    ...(p.conflicts ? { conflicts: redirect(p.conflicts) } : {}),
+  }))
   const normalize = (name: string) => ecosystem === 'Packagist' ? name.toLowerCase() : name
   const roots = new Map(Object.entries(options.roots).map(([name, constraint]) => [normalize(name), constraint]))
   // The same versions and constraints are compared over and over while lifting, and parsing them is the slow part.
@@ -86,7 +90,7 @@ export async function planUpdates(ecosystem: Ecosystem, packages: InstalledPacka
       const load = options.versions ?? (n => loadVersions(ecosystem, n, { fetch: options.fetch }))
       releaseCache.set(name, load(name).then(list => list
         .filter(r => isComparableVersion(ecosystem, r.version) && isStableVersion(ecosystem, r.version))
-        .map(r => ({ ...r, requires: redirect(r.requires) }))
+        .map(r => ({ ...r, requires: redirect(r.requires), ...(r.conflicts ? { conflicts: redirect(r.conflicts) } : {}) }))
         .toSorted((a, b) => cmp(a.version, b.version))))
     }
     return releaseCache.get(name)!
@@ -281,6 +285,31 @@ export async function planUpdates(ecosystem: Ecosystem, packages: InstalledPacka
     return null
   }
 
+  const conflictsOf = async (q: InstalledPackage) => planned(q) === q.version ? q.conflicts : (await releases(q.name)).find(x => x.version === planned(q))?.conflicts
+  // Composer refuses two packages that conflict, so once a fix is planned the one in conflict moves past it.
+  async function unclash(drivers: Set<string>): Promise<Lifted> {
+    for (let round = 0; round < MAX_TRIES; round++) {
+      let clash: { by: InstalledPackage; other: InstalledPackage; constraint: string } | null = null
+      for (const by of installed) {
+        if (clash || (!needs.has(key(by)) && !by.conflicts)) continue
+        for (const [name, constraint] of Object.entries((await conflictsOf(by)) ?? {})) {
+          const other = instanceOf(name)
+          if (!other || (!needs.has(key(by)) && !needs.has(key(other)))) continue
+          if (satisfies(ecosystem, planned(other), constraint) === true) clash ??= { by, other, constraint }
+        }
+      }
+      if (!clash) return { drivers }
+      const { by, other, constraint } = clash
+      const blockedBy = { package: by.name, version: planned(by), on: other.name, constraint: `not ${constraint}` }
+      const out = isComparableVersion(ecosystem, planned(other)) ? (await releases(other.name)).find(x => cmp(x.version, planned(other)) > 0 && runs(x) && satisfies(ecosystem, x.version, constraint) !== true) : undefined
+      if (!out) return { blockedBy }
+      const lifted = await lift(other, out.version, [])
+      if ('blockedBy' in lifted) return lifted
+      for (const driver of lifted.drivers) drivers.add(driver)
+    }
+    return { drivers }
+  }
+
   // Composer drops a package that nothing requires any more, like a bundle a plugin's next major no longer needs.
   async function gone(r: InstalledPackage): Promise<boolean> {
     if (ecosystem === 'npm' || roots.has(r.name)) return false
@@ -418,7 +447,8 @@ export async function planUpdates(ecosystem: Ecosystem, packages: InstalledPacka
     let first: { result: Lifted; target: string } | null = null
     for (const target of targets) {
       const snapshot = new Map(needs)
-      const result = await lift(p, target, [])
+      const lifted = await lift(p, target, [])
+      const result = 'blockedBy' in lifted ? lifted : await unclash(lifted.drivers)
       if (!('blockedBy' in result)) {
         fixes.push({ p, target, drivers: result.drivers })
         first = null

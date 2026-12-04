@@ -5,19 +5,19 @@ import { parseLockfile } from '../src/lockfile/index.ts'
 import { isComparableVersion } from '../src/version/index.ts'
 
 describe('parseLockfile', () => {
-  it('reads composer.lock with requirements and replacements and flags dev packages', () => {
+  it('reads composer.lock with requirements, replacements and conflicts and flags dev packages', () => {
     const lock = JSON.stringify({
       'packages': [
         { name: 'CraftCMS/cms', version: '5.9.0', require: { 'php': '^8.2', 'ext-json': '*', 'Twig/Twig': '~3.27.0' } },
         { name: 'vendor/branch', version: 'dev-main' },
-        { name: 'laravel/framework', version: 'v10.0.0', replace: { 'Illuminate/View': 'self.version' } },
+        { name: 'laravel/framework', version: 'v10.0.0', replace: { 'Illuminate/View': 'self.version' }, conflict: { 'tightenco/collect': '<5.5.33' } },
       ],
       'packages-dev': [{ name: 'phpunit/phpunit', version: 'v11.0.1' }],
     })
     expect(parseLockfile('/project/composer.lock', lock)).toEqual([
       { ecosystem: 'Packagist', name: 'craftcms/cms', version: '5.9.0', dev: false, requires: { 'twig/twig': '~3.27.0' } },
       { ecosystem: 'Packagist', name: 'vendor/branch', version: 'dev-main', dev: false, requires: {} },
-      { ecosystem: 'Packagist', name: 'laravel/framework', version: 'v10.0.0', dev: false, requires: {}, replaces: { 'illuminate/view': 'self.version' } },
+      { ecosystem: 'Packagist', name: 'laravel/framework', version: 'v10.0.0', dev: false, requires: {}, replaces: { 'illuminate/view': 'self.version' }, conflicts: { 'tightenco/collect': '<5.5.33' } },
       { ecosystem: 'Packagist', name: 'phpunit/phpunit', version: 'v11.0.1', dev: true, requires: {} },
     ])
   })

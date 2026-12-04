@@ -36,6 +36,18 @@ const summary = (fix: { package: string; installed: string; target: string; clos
   `${fix.package} ${fix.installed} -> ${fix.target} closes ${fix.closes.map(f => f.id).join(',')}`
 const fakeVersions = (registry: Record<string, Release[]>) => async (name: string) => registry[name] ?? []
 
+const conflictPlan = (serializer: Release[]) => planUpdates('Packagist', [
+  composer('vendor/app', '1.0.0', { 'symfony/mime': '^5.0', 'symfony/serializer': '^5.0' }),
+  composer('symfony/mime', '5.1.8'),
+  composer('symfony/serializer', '5.0.0'),
+], [notice('MIME-1', 'symfony/mime', '< 5.4.55', '5.4.55')], {
+  roots: { 'vendor/app': '^1.0' },
+  versions: fakeVersions({
+    'symfony/mime': [{ version: '5.4.55', requires: {}, conflicts: { 'symfony/serializer': '<5.4.35' } }],
+    'symfony/serializer': serializer,
+  }),
+})
+
 describe('planUpdates', () => {
   const packages = [
     composer('craftcms/cms', '5.10.9', { 'twig/twig': '~3.27.0', 'enshrined/svg-sanitize': '~0.22.0', 'spomky-labs/cbor-php': '^3.0' }),
@@ -254,6 +266,11 @@ describe('planUpdates', () => {
     })
     expect(plan.updates).toEqual([])
     expect(plan.blocked[0]).toMatchObject({ package: 'laravel/framework', blockedBy: { package: 'vendor/menu', on: 'laravel/framework' } })
+  })
+
+  it('moves a package out of a conflict with the raised release, or blocks when none gets out', async () => {
+    expect((await conflictPlan([{ version: '5.4.35', requires: {} }])).transitive.map(summary)).toEqual(['symfony/mime 5.1.8 -> 5.4.55 closes MIME-1'])
+    expect((await conflictPlan([])).blocked[0]).toMatchObject({ package: 'symfony/mime', blockedBy: { package: 'symfony/mime', on: 'symfony/serializer', constraint: 'not <5.4.35' } })
   })
 
   it('prefers the release the requirers already allow over one that needs fewer raises', async () => {

@@ -128,6 +128,7 @@ async function record(lockName: string): Promise<PlanFixture | null> {
       .map(r => ({
         version: r.version,
         requires: Object.fromEntries(Object.entries(r.requires).filter(([d]) => names.has(d) || replaced.has(d))),
+        ...(r.conflicts ? { conflicts: Object.fromEntries(Object.entries(r.conflicts).filter(([d]) => names.has(d) || replaced.has(d))) } : {}),
         ...(r.platform && Object.keys(r.platform).length ? { platform: r.platform } : {}),
       }))
   }
@@ -155,10 +156,11 @@ async function record(lockName: string): Promise<PlanFixture | null> {
       version: rename.has(p.name) && !isComparableVersion(ecosystem, p.version) ? 'dev-main' : p.version,
       requires: renameKeys(p.requires ?? {}),
       ...(p.replaces ? { replaces: renameKeys(p.replaces) } : {}),
+      ...(p.conflicts ? { conflicts: renameKeys(p.conflicts) } : {}),
     })),
     roots: renameKeys(manifest.requires),
     platform,
-    registry: Object.fromEntries(Object.entries(registry).map(([n, list]) => [anonymous(n), list.map(r => ({ ...r, requires: renameKeys(r.requires) }))])),
+    registry: Object.fromEntries(Object.entries(registry).map(([n, list]) => [anonymous(n), list.map(r => ({ ...r, requires: renameKeys(r.requires), ...(r.conflicts ? { conflicts: renameKeys(r.conflicts) } : {}) }))])),
     // Only what matching reads; titles and sources would only make the file bigger.
     notices: notices.map(n => ({
       ...n,
