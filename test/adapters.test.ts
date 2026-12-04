@@ -6,10 +6,12 @@ import { craftCriticalFeed } from '../server/adapters/craft-critical-feed.ts'
 import { statamicReleases } from '../server/adapters/statamic-releases.ts'
 import { githubDiscovered } from '../server/adapters/github-discovered.ts'
 import { githubAdvisories } from '../server/adapters/github-advisories.ts'
+import { githubLinked } from '../server/adapters/github-linked.ts'
 import { kirbySecurity } from '../server/adapters/kirby-security.ts'
 import { osvDump } from '../server/adapters/osv-dump.ts'
 import type { OsvDumpConfig } from '../server/adapters/osv-dump.ts'
 import { HttpError } from '../server/http-client.ts'
+import { buildNotices } from '../server/pipeline.ts'
 import type { Http } from '../server/types.ts'
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/advisories/${name}`, import.meta.url), 'utf8')
@@ -231,6 +233,56 @@ describe('packagist-advisories adapter', () => {
     const fetched = await packagistAdvisories.fetch({}, { http, cursor: '1790000000' })
     expect(packagistAdvisories.parse(fetched!.payload, {})).toEqual([])
     expect(Number(fetched!.cursor)).toBeGreaterThan(1790000000)
+  })
+})
+
+const linkedRow = (ghsa: string, sources = [{ name: 'FriendsOfPHP/security-advisories', remoteId: `spomky-labs/cbor-php/${ghsa}.yaml` }]) => ({
+  advisoryId: `PKSA-${ghsa}`,
+  packageName: 'spomky-labs/cbor-php',
+  title: 'Map keys collide',
+  link: `https://github.com/Spomky-Labs/cbor-php/security/advisories/${ghsa}`,
+  cve: null,
+  affectedVersions: '<3.3.4',
+  reportedAt: '2026-08-31 18:59:12',
+  severity: null,
+  sources,
+})
+
+describe('github-linked adapter', () => {
+  const packagist = { advisories: { 'spomky-labs/cbor-php': [linkedRow('GHSA-388j-mw2g-rx5f'), linkedRow('GHSA-gone-gone-gone'), linkedRow('GHSA-only-gith-ubxx', [])] } }
+  const repoAdvisory = {
+    ghsa_id: 'GHSA-388j-mw2g-rx5f',
+    summary: 'Map keys are stored as native PHP array offsets',
+    cve_id: null,
+    html_url: 'https://github.com/Spomky-Labs/cbor-php/security/advisories/GHSA-388j-mw2g-rx5f',
+    severity: 'medium',
+    published_at: '2026-08-31T18:00:00Z',
+    updated_at: '2026-08-31T18:00:00Z',
+    withdrawn_at: null,
+    cwe_ids: ['CWE-20'],
+    vulnerabilities: [{ package: { ecosystem: 'composer', name: 'Spomky-Labs/cbor-php' }, vulnerable_version_range: '< 3.3.4', patched_versions: '3.3.4' }],
+  }
+  const api = 'https://api.github.com/repos/Spomky-Labs/cbor-php/security-advisories'
+
+  it('takes the severity of the repository advisory a FriendsOfPHP entry links to and merges them by its GHSA id', async () => {
+    const http = fakeHttp({
+      'https://packagist.org/api/security-advisories/?updatedSince=0': { body: JSON.stringify(packagist) },
+      [`${api}/GHSA-388j-mw2g-rx5f`]: { body: JSON.stringify(repoAdvisory) },
+    })
+    const gone: Http = { get: url => url.endsWith('GHSA-gone-gone-gone') ? Promise.reject(new HttpError(url, 404)) : http.get(url) }
+    const fetched = await githubLinked.fetch({ token: 'secret' }, { http: gone, cursor: null })
+    expect(http.requested).not.toContain(`${api}/GHSA-only-gith-ubxx`)
+
+    const linked = githubLinked.parse(fetched!.payload, { token: 'secret' })
+    expect(linked.map(a => [a.sourceId, a.packages.map(p => p.name)])).toEqual([['GHSA-388j-mw2g-rx5f', ['Spomky-Labs/cbor-php']]])
+
+    const fromPackagist = packagistAdvisories.parse(packagist, {})[0]!
+    expect(fromPackagist.ids).toContain('GHSA-388j-mw2g-rx5f')
+    const { notices } = buildNotices([
+      { source: 'packagist-advisories', firstSeenAt: '2026-09-01T00:00:00Z', advisory: fromPackagist },
+      { source: 'github-linked', firstSeenAt: '2026-09-01T00:00:00Z', advisory: linked[0]! },
+    ], new Map([['github-linked', { vendor: true, license: 'NOASSERTION' }], ['packagist-advisories', { vendor: false, license: 'Unlicense' }]]))
+    expect(notices.map(n => [n.id, n.severity, n.sources])).toEqual([['GHSA-388j-mw2g-rx5f', 'moderate', ['github-linked', 'packagist-advisories']]])
   })
 })
 

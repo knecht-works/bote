@@ -26,12 +26,14 @@ function nextPage(link: string | null): string | null {
   return link?.match(/<([^>]+)>;\s*rel="next"/)?.[1] ?? null
 }
 
+export const githubHeaders = (token: string | undefined) => ({
+  'accept': 'application/vnd.github+json',
+  'x-github-api-version': '2022-11-28',
+  ...(token ? { authorization: `Bearer ${token}` } : {}),
+})
+
 export async function fetchRepositoryAdvisories(http: Http, repo: string, token: string | undefined): Promise<unknown[] | null> {
-  const headers = {
-    'accept': 'application/vnd.github+json',
-    'x-github-api-version': '2022-11-28',
-    ...(token ? { authorization: `Bearer ${token}` } : {}),
-  }
+  const headers = githubHeaders(token)
   // sort=updated puts every change on the first page, so its ETag covers the whole list
   const first = `https://api.github.com/repos/${repo}/security-advisories?per_page=100&sort=updated&direction=desc`
   let response = await http.get(first, { headers, conditional: true })

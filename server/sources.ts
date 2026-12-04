@@ -4,6 +4,7 @@ import { craftCriticalFeed } from './adapters/craft-critical-feed.ts'
 import { githubAdvisories } from './adapters/github-advisories.ts'
 import { githubDiscovered } from './adapters/github-discovered.ts'
 import type { GithubDiscoveredConfig } from './adapters/github-discovered.ts'
+import { githubLinked } from './adapters/github-linked.ts'
 import { kirbySecurity } from './adapters/kirby-security.ts'
 import { osvDump } from './adapters/osv-dump.ts'
 import { statamicReleases } from './adapters/statamic-releases.ts'
@@ -56,6 +57,12 @@ export function createSources(env: Record<string, string | undefined>): Source[]
       { registry, token: env.GITHUB_TOKEN },
       { id: `github-discovered:${name}`, vendor: true, license: VENDOR_TEXT_LICENSE, snapshot: false, minIntervalMinutes: 60, enabled: Boolean(env.GITHUB_TOKEN) },
     )),
+
+    defineSource(
+      githubLinked,
+      { token: env.GITHUB_TOKEN },
+      { id: 'github-linked', vendor: true, license: VENDOR_TEXT_LICENSE, snapshot: false, minIntervalMinutes: 60, enabled: Boolean(env.GITHUB_TOKEN) },
+    ),
 
     defineSource(
       kirbySecurity,

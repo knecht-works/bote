@@ -3,8 +3,8 @@ import { inRanges, parseRange } from '../../src/range/parse.ts'
 import { isComparableVersion } from '../../src/version/index.ts'
 import type { Adapter, SourceAdvisory } from '../types.ts'
 
-const FRIENDS_OF_PHP = 'FriendsOfPHP/security-advisories'
-const OVERLAP_SECONDS = 3600
+export const FRIENDS_OF_PHP = 'FriendsOfPHP/security-advisories'
+export const OVERLAP_SECONDS = 3600
 
 const row = z.object({
   advisoryId: z.string(),
@@ -35,8 +35,14 @@ function fixVersions(affected: string): string | null {
   return upper.filter(version => isComparableVersion('Packagist', version) && !inRanges('Packagist', version, ranges)).join(', ') || null
 }
 
+export function linkedRepoAdvisory(link: string | null): { repo: string; ghsa: string } | null {
+  const [, repo, ghsa] = link?.match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/security\/advisories\/(GHSA-[\w-]+)$/) ?? []
+  return repo && ghsa ? { repo, ghsa } : null
+}
+
 function toAdvisory(entry: Row, severity: string | null, title: string | null, fallbackUrl: string): SourceAdvisory {
-  const ghsa = entry.sources.map(source => source.remoteId).filter(id => id.startsWith('GHSA-'))
+  const linked = linkedRepoAdvisory(entry.link)?.ghsa
+  const ghsa = [...new Set([...entry.sources.map(source => source.remoteId).filter(id => id.startsWith('GHSA-')), ...(linked ? [linked] : [])])]
   return {
     sourceId: entry.advisoryId,
     kind: 'advisory',
@@ -52,7 +58,7 @@ function toAdvisory(entry: Row, severity: string | null, title: string | null, f
   }
 }
 
-const rows = (payload: unknown) => Object.values(payloadSchema.parse(payload).advisories).flat()
+export const rows = (payload: unknown) => Object.values(payloadSchema.parse(payload).advisories).flat()
 
 export const drupalAdvisories: Adapter<Record<string, never>> = {
   type: 'drupal-advisories',

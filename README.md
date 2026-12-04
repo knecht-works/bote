@@ -10,7 +10,7 @@ Bote collects advisories straight from PHP and Node vendors, merges them into on
 
 - GitHub repository advisories of the frameworks and of every Craft, Statamic, Kirby and Nuxt plugin
 - Drupal's advisories for core and modules
-- FriendsOfPHP
+- FriendsOfPHP, with the GitHub repository advisories it links to
 - Craft's changelog and critical release feed
 - Statamic's security releases
 - Kirby's security feed
