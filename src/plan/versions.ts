@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { packageRequires } from '../lockfile/composer.ts'
+import { packageRequires, platformRequires } from '../lockfile/composer.ts'
 import type { Ecosystem } from '../types.ts'
 
-export type Release = { version: string; requires: Record<string, string> }
+export type Release = { version: string; requires: Record<string, string>; platform?: Record<string, string> }
 export type VersionsOptions = { fetch?: typeof fetch }
 
 const ranges = z.record(z.string(), z.string()).optional()
@@ -18,7 +18,7 @@ function expandPackagist(entries: Record<string, unknown>[]): Release[] {
     current = { ...current, ...entry }
     for (const [key, value] of Object.entries(entry)) if (value === '__unset') delete current[key]
     const require = ranges.catch(undefined).parse(current.require)
-    return { version: String(current.version), requires: packageRequires(require) }
+    return { version: String(current.version), requires: packageRequires(require), platform: platformRequires(require) }
   })
 }
 

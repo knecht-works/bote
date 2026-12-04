@@ -60,16 +60,19 @@ A notice is either an advisory (a confirmed vulnerability with an id) or a relea
 import { loadNotices, parseLockfile, parseManifest, planUpdates } from '@knecht-works/bote'
 
 const packages = parseLockfile('composer.lock', lockfileContent)
-const roots = parseManifest('composer.json', manifestContent)
-const plan = await planUpdates('Packagist', packages, await loadNotices(), { roots })
+const { requires, platform } = parseManifest('composer.json', manifestContent)
+const plan = await planUpdates('Packagist', packages, await loadNotices(), { roots: requires, platform, dev: false })
 ```
 
 `planUpdates` answers which version to install and what it closes. It reads the requirements in the lockfile and the releases on Packagist or npm, so a fix that another package holds back shows up under the package to update instead of on its own:
 
 - `updates`: packages of your manifest to update, each with `unlocks`, the fixes it makes possible, and `constraintAllows`, false when the manifest constraint has to change first
 - `transitive`: fixes a plain `composer update` or `npm update` brings
-- `blocked`: fixes that no release of a requiring package allows yet, with `blockedBy`
+- `blocked`: fixes that no release of a requiring package allows yet, or none that runs on the platform, with `blockedBy`: the package and version whose constraint `on` a dependency or `php` excludes the fix
+- `unresolved`: fixes that depend on a package the registry does not know, such as one from a private repository or a branch
 - `unfixed`: packages without a fixed release
+
+`platform` is the PHP version and extensions to resolve against, like Composer's `config.platform`; `parseManifest` reads it from there. With `dev: false` only production fixes are planned, while dev packages still constrain them. When the release that closes everything is out of reach, the plan falls back to one that closes part of it and lists the rest under `open`.
 
 ## HTTP interface
 
