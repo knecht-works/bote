@@ -114,6 +114,17 @@ export async function planUpdates(ecosystem: Ecosystem, packages: InstalledPacka
 
   let needs = new Map<string, string>()
   const driversOf = new Map<string, Set<string>>()
+  // A fix that gets blocked leaves behind neither the versions nor the drivers its lift recorded.
+  const checkpoint = () => {
+    const saved = { needs: new Map(needs), drivers: new Map([...driversOf].map(([k, v]) => [k, [...v]])) }
+    return () => {
+      needs = saved.needs
+      for (const [k, set] of driversOf) {
+        set.clear()
+        for (const driver of saved.drivers.get(k) ?? []) set.add(driver)
+      }
+    }
+  }
   const raise = (p: InstalledPackage, version: string) => {
     const current = needs.get(key(p))
     if (!current || cmp(version, current) > 0) needs.set(key(p), version)
@@ -446,7 +457,7 @@ export async function planUpdates(ecosystem: Ecosystem, packages: InstalledPacka
     }
     let first: { result: Lifted; target: string } | null = null
     for (const target of targets) {
-      const snapshot = new Map(needs)
+      const restore = checkpoint()
       const lifted = await lift(p, target, [])
       const result = 'blockedBy' in lifted ? lifted : await unclash(lifted.drivers)
       if (!('blockedBy' in result)) {
@@ -454,7 +465,7 @@ export async function planUpdates(ecosystem: Ecosystem, packages: InstalledPacka
         first = null
         break
       }
-      needs = snapshot
+      restore()
       // A lower fix that waits on an unknown package is not out of reach, only out of sight.
       if (!first || ('unlisted' in result && !('unlisted' in first.result))) first = { result, target }
     }
@@ -469,10 +480,10 @@ export async function planUpdates(ecosystem: Ecosystem, packages: InstalledPacka
     const moved = JSON.stringify([...needs])
     const broken = new Set<(typeof fixes)[number]>()
     for (const fix of fixes) {
-      const snapshot = new Map(needs)
+      const restore = checkpoint()
       const result = await lift(fix.p, fix.target, [])
       if ('blockedBy' in result) {
-        needs = snapshot
+        restore()
         broken.add(fix)
         const list = 'unlisted' in result ? unresolved : blocked
         list.push({ p: fix.p, target: fix.target, blockedBy: result.blockedBy })

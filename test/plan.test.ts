@@ -327,6 +327,30 @@ describe('planUpdates', () => {
     expect(plan.blocked).toEqual([])
     expect(plan.unresolved[0]).toMatchObject({ package: 'webpack-dev-server', blockedBy: { package: 'roadhog' } })
   })
+  it('forgets the roots a blocked fix tried to move', async () => {
+    const plan = await planUpdates('Packagist', [
+      composer('vendor/core', '1.0.0', { 'twig/twig': '1.0.*' }),
+      composer('twig/twig', '1.0.0'),
+      composer('vendor/form', '2.0.0', { 'vendor/core': '^1.0', 'vendor/plugin': '^1.0' }),
+      composer('vendor/seo', '4.0.0', { 'vendor/plugin': '^1.0' }),
+      composer('vendor/plugin', '1.0.0'),
+      composer('vendor/blog', '1.0.0', { 'vendor/core': '^1.0' }),
+    ], [notice('TWIG-1', 'twig/twig', '< 1.1.0', '1.1.0'), notice('FORM-1', 'vendor/form', '< 2.0.1', '2.0.1')], {
+      roots: { 'vendor/core': '^1.0', 'vendor/form': '^2.0', 'vendor/seo': '^4.0', 'vendor/blog': '^1.0' },
+      versions: fakeVersions({
+        'twig/twig': [{ version: '1.1.0', requires: {} }],
+        'vendor/core': [{ version: '2.0.0', requires: { 'twig/twig': '^1.1' } }],
+        'vendor/form': [
+          { version: '2.0.1', requires: { 'vendor/core': '^1.0', 'vendor/plugin': '^1.0' } },
+          { version: '3.0.0', requires: { 'vendor/core': '^2.0', 'vendor/plugin': '^2.0' } },
+        ],
+        'vendor/seo': [{ version: '5.0.0', requires: { 'vendor/plugin': '^2.0' } }],
+        'vendor/plugin': [{ version: '1.0.0', requires: {} }, { version: '2.0.0', requires: {} }],
+        'vendor/blog': [{ version: '1.0.0', requires: { 'vendor/core': '^1.0' } }],
+      }),
+    })
+    expect(plan.updates.map(summary)).toEqual(['vendor/form 2.0.0 -> 2.0.1 closes FORM-1'])
+  })
 })
 
 describe('parseManifest', () => {
