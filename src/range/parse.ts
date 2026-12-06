@@ -6,11 +6,13 @@ export type RangeProblem = 'unparsed_range' | 'unparsed_patched' | 'missing_patc
 export type ParsedRange = {
   ranges: Range[]
   confidence: 'parsed' | 'derived' | 'unparsed'
+  // A ">" read as ">=" covers one version more than the source says.
+  widened: boolean
   patched: string[]
   problems: RangeProblem[]
 }
 
-type Interval = { lo?: string; hi?: string; hiInclusive?: boolean }
+type Interval = { lo?: string; hi?: string; hiInclusive?: boolean; loExclusive?: boolean }
 type Token = { operator: string; version: string }
 
 const TOKEN = /(>=|<=|>|<|==|=)?\s*(v?\d[0-9A-Za-z.+-]*)/g
@@ -64,10 +66,11 @@ function parseIntervals(ecosystem: Ecosystem, raw: string): Interval[] | null {
         continue
       }
       for (const { operator, version } of tokens) {
-        if (!isComparableVersion(ecosystem, version) || operator === '>') return null
-        if (operator === '>=') {
+        if (!isComparableVersion(ecosystem, version)) return null
+        if (operator === '>=' || operator === '>') {
           if (current.lo !== undefined || current.hi !== undefined) flush()
           current.lo = version
+          current.loExclusive = operator === '>'
         }
         else if (operator === '<' || operator === '<=') {
           if (current.hi !== undefined) flush()
@@ -82,9 +85,12 @@ function parseIntervals(ecosystem: Ecosystem, raw: string): Interval[] | null {
     }
     flush()
   }
-  const invalid = intervals.some(({ lo, hi, hiInclusive }) =>
-    lo !== undefined && hi !== undefined && compareVersions(ecosystem, lo, hi) >= (hiInclusive ? 1 : 0))
-  return invalid || intervals.length === 0 ? null : intervals
+  // A lone "> 3.21.5" often means "fixed after 3.21.5"; with an upper bound, ">" is read as ">=" and covers one version too many.
+  if (intervals.some(({ loExclusive, hi }) => loExclusive && hi === undefined)) return null
+  // Drupal writes ">=2.0.0 <2.0.0-beta3" for the prereleases of 2.0.0: such an empty interval drops out, the rest stays.
+  const valid = intervals.filter(({ lo, hi, hiInclusive }) =>
+    lo === undefined || hi === undefined || compareVersions(ecosystem, lo, hi) < (hiInclusive ? 1 : 0))
+  return valid.length === 0 ? null : valid
 }
 
 function branchStart(version: string, previous: string): string | null {
@@ -157,7 +163,7 @@ export function parseRange(ecosystem: Ecosystem, affectedRaw: string | null, pat
   const { patched, problem } = parsePatched(ecosystem, patchedRaw)
   const problems: RangeProblem[] = problem ? [problem] : []
   const parsed = affectedRaw === null ? null : parseIntervals(ecosystem, affectedRaw)
-  if (!parsed) return { ranges: [], confidence: 'unparsed', patched, problems: ['unparsed_range', ...problems] }
+  if (!parsed) return { ranges: [], confidence: 'unparsed', widened: false, patched, problems: ['unparsed_range', ...problems] }
 
   const { intervals, derived } = deriveLowerBounds(ecosystem, parsed)
   const ranges = intervals.map(({ lo, hi, hiInclusive }): Range => ({
@@ -165,5 +171,5 @@ export function parseRange(ecosystem: Ecosystem, affectedRaw: string | null, pat
     ...(hi === undefined ? {} : hiInclusive ? { lastAffected: hi } : { fixed: hi }),
   }))
   if (patched.some(version => inRanges(ecosystem, version, ranges))) problems.push('patched_in_range')
-  return { ranges, confidence: derived ? 'derived' : 'parsed', patched, problems }
+  return { ranges, confidence: derived ? 'derived' : 'parsed', widened: intervals.some(interval => interval.loExclusive === true), patched, problems }
 }

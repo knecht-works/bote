@@ -79,6 +79,15 @@ describe('parseRange', () => {
     expect(result.problems).toContain('unparsed_range')
   })
 
+  it('reads ">" with an upper bound as ">=", covering the lower version too', () => {
+    expect(parseRange('Packagist', '>2.0.0 <2.0.3', '2.0.3').ranges).toEqual([{ introduced: '2.0.0', fixed: '2.0.3' }])
+    expect(parseRange('Packagist', '>8.7.3,<8.7.5', '8.7.5').ranges).toEqual([{ introduced: '8.7.3', fixed: '8.7.5' }])
+  })
+
+  it('drops an interval that holds no version and keeps the others', () => {
+    expect(parseRange('Packagist', '<1.8.0 || >=2.0.0 <2.0.0-beta3', '1.8.0').ranges).toEqual([{ introduced: '0', fixed: '1.8.0' }])
+  })
+
   it('reports a missing or unreadable fix version without dropping the range', () => {
     expect(parseRange('Packagist', '< 6.6.1.0', '').problems).toEqual(['missing_patched'])
     expect(parseRange('npm', '< 16.3.0', '16.3.?').problems).toEqual(['unparsed_patched'])

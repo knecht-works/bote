@@ -135,7 +135,10 @@ function buildAdvisory(group: Contribution[], sources: Map<string, SourceInfo>, 
   const affected: AffectedPackage[] = []
   for (const { ecosystem, name, list } of candidates(group, issues, id).values()) {
     const first = list[0]!
-    const picked = list.find(usable) ?? list.find(({ parsed }) => parsed.confidence !== 'unparsed') ?? first
+    const vendor = (candidate: Candidate) => sources.get(candidate.contribution.source)!.vendor
+    const best = list.find(usable)
+    const exact = best?.parsed.widened ? list.find(candidate => usable(candidate) && !candidate.parsed.widened && vendor(candidate) === vendor(best)) : undefined
+    const picked = exact ?? best ?? list.find(({ parsed }) => parsed.confidence !== 'unparsed') ?? first
     for (const code of first.parsed.problems) {
       issues.push({ source: first.contribution.source, noticeId: id, code, raw: `${name}: ${first.affectedRaw} -> ${first.patchedRaw}` })
     }

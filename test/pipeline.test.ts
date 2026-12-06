@@ -116,6 +116,13 @@ describe('buildNotices', () => {
     expect(notices[0]!.affected[0]!.affectedText).toBe('>= 4.0.0, < 4.1.0 || >= 4.5.0, < 4.5.3')
   })
 
+  it('prefers a range that a ">" did not widen over one from the same kind of source', () => {
+    const widened = osv({ packages: [{ ecosystem: 'Packagist', name: 'craftcms/cms', affected: '>5.11.3, <5.11.5', patched: '5.11.5' }] })
+    const exact = { ...osv({ packages: [{ ecosystem: 'Packagist', name: 'craftcms/cms', affected: '>= 5.11.4, < 5.11.5', patched: '5.11.5' }] }), source: 'packagist' }
+    const { notices } = buildNotices([widened, exact], new Map([...sources, ['packagist', { vendor: false, license: 'Unlicense' }]]))
+    expect(notices[0]!.affected[0]!.affectedText).toBe('>= 5.11.4, < 5.11.5')
+  })
+
   it('takes the license from the source whose title it shows', () => {
     const { notices } = buildNotices([vendor({ title: 'SQL injection in the element index' }), osv()], sources)
     expect(notices[0]).toMatchObject({ title: 'SQL injection in the element index', titleSource: 'source', license: 'CC0-1.0' })
