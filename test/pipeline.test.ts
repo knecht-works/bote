@@ -106,6 +106,16 @@ describe('buildNotices', () => {
     expect(issues.map(issue => issue.code)).toEqual(['range_mismatch'])
   })
 
+  it('extends a range that ends below its fix up to the fix', () => {
+    const { notices } = buildNotices([vendor({ packages: [{ ecosystem: 'Packagist', name: 'craftcms/cms', affected: '<= 5.11.1', patched: '5.11.4' }] })], sources)
+    expect(notices[0]!.affected[0]).toMatchObject({ ranges: [{ introduced: '0', fixed: '5.11.4' }], affectedText: '< 5.11.4' })
+  })
+
+  it('keeps the gap below a fix when another affected range starts in it', () => {
+    const { notices } = buildNotices([vendor({ packages: [{ ecosystem: 'Packagist', name: 'craftcms/cms', affected: '>= 4.0.0, < 4.1.0 || >= 4.5.0, < 4.5.3', patched: '4.5.3' }] })], sources)
+    expect(notices[0]!.affected[0]!.affectedText).toBe('>= 4.0.0, < 4.1.0 || >= 4.5.0, < 4.5.3')
+  })
+
   it('takes the license from the source whose title it shows', () => {
     const { notices } = buildNotices([vendor({ title: 'SQL injection in the element index' }), osv()], sources)
     expect(notices[0]).toMatchObject({ title: 'SQL injection in the element index', titleSource: 'source', license: 'CC0-1.0' })

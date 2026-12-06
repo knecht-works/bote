@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
 import { formatRanges, parseRange } from '../src/range/parse.ts'
 import type { ParsedRange } from '../src/range/parse.ts'
-import type { AffectedPackage, Ecosystem, Notice, Severity } from '../src/types.ts'
-import { isComparableVersion } from '../src/version/index.ts'
+import type { AffectedPackage, Ecosystem, Notice, Range, Severity } from '../src/types.ts'
+import { compareVersions, isComparableVersion } from '../src/version/index.ts'
 import type { SourceAdvisory } from './types.ts'
 
 export type Contribution = { source: string; firstSeenAt: string; advisory: SourceAdvisory }
@@ -88,6 +88,20 @@ function joinPatched(values: (string | null)[]): string | null {
   return present.length > 0 ? present.join(', ') : null
 }
 
+// A maintainer often names the last version they tested ("<= 7.1.1, fixed in 7.4.0"); the releases in between are affected too.
+// Another range starting in the gap means the gap is a branch that was never affected.
+function reachFix(ecosystem: Ecosystem, ranges: Range[], patched: string[]): Range[] {
+  return ranges.map((range) => {
+    const upper = range.fixed ?? range.lastAffected
+    if (upper === undefined) return range
+    const fix = patched.filter(version => compareVersions(ecosystem, version, upper) > 0).toSorted((a, b) => compareVersions(ecosystem, a, b))[0]
+    if (fix === undefined || patched.includes(upper)) return range
+    const inGap = ranges.some(other => other !== range && other.introduced !== '0'
+      && compareVersions(ecosystem, other.introduced, upper) >= 0 && compareVersions(ecosystem, other.introduced, fix) < 0)
+    return inGap ? range : { introduced: range.introduced, fixed: fix }
+  })
+}
+
 function candidates(group: Contribution[], issues: Issue[], noticeId: string): Map<string, { ecosystem: Ecosystem; name: string; list: Candidate[] }> {
   const packages = new Map<string, { ecosystem: Ecosystem; name: string; list: Candidate[] }>()
   for (const contribution of group) {
@@ -137,14 +151,15 @@ function buildAdvisory(group: Contribution[], sources: Map<string, SourceInfo>, 
         raw: `${name}: ${formatRanges(picked.parsed.ranges)} vs ${other.contribution.source}: ${formatRanges(other.parsed.ranges)}`,
       })
     }
+    const ranges = reachFix(ecosystem, picked.parsed.ranges, picked.parsed.patched)
     affected.push({
       ecosystem,
       name,
-      ranges: picked.parsed.ranges,
+      ranges,
       rangeConfidence: picked.parsed.confidence,
       affectedRaw: picked.affectedRaw,
       patchedRaw: picked.patchedRaw,
-      affectedText: picked.parsed.confidence === 'unparsed' ? picked.affectedRaw ?? '' : formatRanges(picked.parsed.ranges),
+      affectedText: picked.parsed.confidence === 'unparsed' ? picked.affectedRaw ?? '' : formatRanges(ranges),
       patched: picked.parsed.patched,
     })
   }
