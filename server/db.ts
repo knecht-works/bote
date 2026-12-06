@@ -26,7 +26,7 @@ const SCHEMA = `
 `
 
 // Bump when an adapter maps its source differently: the next run fetches and parses every source again.
-export const PARSE_VERSION = '2'
+export const PARSE_VERSION = '3'
 
 const toNotices = (rows: unknown[]) => (rows as { json: string }[]).map(row => JSON.parse(row.json) as Notice)
 const issueKey = (issue: Issue) => JSON.stringify([issue.source, issue.noticeId, issue.code, issue.raw])

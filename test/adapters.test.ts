@@ -284,6 +284,42 @@ describe('github-linked adapter', () => {
     ], new Map([['github-linked', { vendor: true, license: 'NOASSERTION' }], ['packagist-advisories', { vendor: false, license: 'Unlicense' }]]))
     expect(notices.map(n => [n.id, n.severity, n.sources])).toEqual([['GHSA-388j-mw2g-rx5f', 'moderate', ['github-linked', 'packagist-advisories']]])
   })
+
+  it('reads the GHSA id from the FriendsOfPHP file when the entry links to a release', async () => {
+    const release = 'https://github.com/PHPMailer/PHPMailer/releases/tag/v7.4.0'
+    const row = (advisoryId: string, file: string) => ({
+      ...linkedRow('', [{ name: 'FriendsOfPHP/security-advisories', remoteId: `phpmailer/phpmailer/${file}` }]),
+      advisoryId,
+      packageName: 'phpmailer/phpmailer',
+      title: 'PHPMailer will read any additional data in the input buffer after STARTTLS',
+      link: release,
+      affectedVersions: '<7.4.0',
+    })
+    const packagistRows = { advisories: { 'phpmailer/phpmailer': [row('PKSA-21th-zvqq-b2bv', '2026-12-04-6.yaml'), row('PKSA-nogh-sa00-0000', '2026-12-04-9.yaml')] } }
+    const raw = 'https://raw.githubusercontent.com/FriendsOfPHP/security-advisories/master/phpmailer/phpmailer'
+    const http = fakeHttp({
+      'https://packagist.org/api/security-advisories/?updatedSince=0': { body: JSON.stringify(packagistRows) },
+      [`${raw}/2026-12-04-6.yaml`]: { body: `title: STARTTLS\nlink: ${release}\ncve:\nghsa: GHSA-48ww-9fvv-776g\nreference: composer://phpmailer/phpmailer\n` },
+      [`${raw}/2026-12-04-9.yaml`]: { body: `title: Other\nlink: ${release}\ncve:\nreference: composer://phpmailer/phpmailer\n` },
+      'https://api.github.com/repos/PHPMailer/PHPMailer/security-advisories/GHSA-48ww-9fvv-776g': { body: JSON.stringify({
+        ...repoAdvisory,
+        ghsa_id: 'GHSA-48ww-9fvv-776g',
+        html_url: 'https://github.com/PHPMailer/PHPMailer/security/advisories/GHSA-48ww-9fvv-776g',
+        severity: 'low',
+        vulnerabilities: [{ package: { ecosystem: 'composer', name: 'phpmailer/phpmailer' }, vulnerable_version_range: '<= 7.3.0', patched_versions: '7.4.0' }],
+      }) },
+    })
+    const linked = githubLinked.parse((await githubLinked.fetch({ token: 'secret' }, { http, cursor: null }))!.payload, { token: 'secret' })
+
+    const { notices } = buildNotices([
+      ...packagistAdvisories.parse(packagistRows, {}).map(advisory => ({ source: 'packagist-advisories', firstSeenAt: '2026-12-05T00:00:00Z', advisory })),
+      ...linked.map(advisory => ({ source: 'github-linked', firstSeenAt: '2026-12-05T00:00:00Z', advisory })),
+    ], new Map([['github-linked', { vendor: true, license: 'NOASSERTION' }], ['packagist-advisories', { vendor: false, license: 'Unlicense' }]]))
+    expect(notices.map(n => [n.id, n.severity, n.sources])).toEqual([
+      ['GHSA-48ww-9fvv-776g', 'low', ['github-linked', 'packagist-advisories']],
+      ['PKSA-nogh-sa00-0000', 'unknown', ['packagist-advisories']],
+    ])
+  })
 })
 
 describe('statamic-releases adapter', () => {
