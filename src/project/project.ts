@@ -1,5 +1,5 @@
 import { parseComposerIgnores } from '../lockfile/composer.ts'
-import { parseLockfile } from '../lockfile/index.ts'
+import { BINARY_BUN_LOCKFILE_MESSAGE, parseLockfile } from '../lockfile/index.ts'
 import { match } from '../match/match.ts'
 import { parseManifest } from '../plan/manifest.ts'
 import type { Manifest } from '../plan/manifest.ts'
@@ -9,21 +9,24 @@ import { loadVersions } from '../plan/versions.ts'
 import type { Release } from '../plan/versions.ts'
 import type { Ecosystem, Finding, Notice, Severity } from '../types.ts'
 
-export const PROJECT_FILES = ['composer.json', 'composer.lock', 'package.json', 'pnpm-lock.yaml', 'yarn.lock', 'package-lock.json'] as const
+export const PROJECT_FILES = ['composer.json', 'composer.lock', 'package.json', 'bun.lock', 'pnpm-lock.yaml', 'yarn.lock', 'package-lock.json'] as const
 export type ProjectFile = typeof PROJECT_FILES[number]
-export type ProjectFiles = Partial<Record<ProjectFile, string | null>>
+export const PRESENCE_FILES = ['bun.lockb'] as const
+export type PresenceFile = typeof PRESENCE_FILES[number]
+export type ProjectFiles = Partial<Record<ProjectFile, string | null>> & Partial<Record<PresenceFile, boolean | null>>
 
-export type PackageManager = 'composer' | 'npm' | 'pnpm' | 'yarn'
+export type PackageManager = 'composer' | 'npm' | 'pnpm' | 'yarn' | 'bun'
 
-// In the order the package managers are picked when package.json names none, so a stale package-lock.json next to pnpm-lock.yaml loses.
-const SOURCES: { manager: PackageManager; ecosystem: Ecosystem; lockfile: ProjectFile; manifest: ProjectFile }[] = [
+// In the order the package managers are picked when package.json names none: bun can emit a yarn.lock alongside bun.lock and keeps migrated lockfiles, and a stale package-lock.json loses to all of them.
+export const SOURCES: { manager: PackageManager; ecosystem: Ecosystem; lockfile: ProjectFile; manifest: ProjectFile }[] = [
   { manager: 'composer', ecosystem: 'Packagist', lockfile: 'composer.lock', manifest: 'composer.json' },
+  { manager: 'bun', ecosystem: 'npm', lockfile: 'bun.lock', manifest: 'package.json' },
   { manager: 'pnpm', ecosystem: 'npm', lockfile: 'pnpm-lock.yaml', manifest: 'package.json' },
   { manager: 'yarn', ecosystem: 'npm', lockfile: 'yarn.lock', manifest: 'package.json' },
   { manager: 'npm', ecosystem: 'npm', lockfile: 'package-lock.json', manifest: 'package.json' },
 ]
 
-const UPDATE_COMMAND: Record<PackageManager, string> = { composer: 'composer update', npm: 'npm update', pnpm: 'pnpm update', yarn: 'yarn install' }
+const UPDATE_COMMAND: Record<PackageManager, string> = { composer: 'composer update', npm: 'npm update', pnpm: 'pnpm update', yarn: 'yarn install', bun: 'bun update' }
 
 // Worst first. A range that cannot be read counts above moderate, as in match.
 export const SEVERITIES: Severity[] = ['critical', 'high', 'unknown', 'moderate', 'low']
@@ -63,7 +66,7 @@ export type LockfileResult = { manager: PackageManager; ecosystem: Ecosystem; lo
 export type ProjectPlan = {
   lockfiles: LockfileResult[]
   // Files that were there but could not be read.
-  problems: { file: ProjectFile; message: string }[]
+  problems: { file: ProjectFile | PresenceFile; message: string }[]
   issues: ProjectIssue[]
   actions: ProjectAction[]
   // Issue ids that the update and refresh actions close everywhere they occur.
@@ -86,7 +89,7 @@ function read<T>(file: ProjectFile, content: string | null | undefined, parse: (
   }
 }
 
-function packageManagerOf(content: string | null | undefined): string | null {
+export function packageManagerOf(content: string | null | undefined): string | null {
   try {
     const { packageManager } = JSON.parse(content ?? '{}') as { packageManager?: unknown }
     return typeof packageManager === 'string' ? packageManager.split('@')[0]! : null
@@ -100,9 +103,10 @@ const worst = (severities: Severity[]): Severity => SEVERITIES.find(s => severit
 
 export async function planProject(files: ProjectFiles, options: ProjectOptions): Promise<ProjectPlan> {
   const problems: ProjectPlan['problems'] = []
+  const ecosystems = options.ecosystems ?? ['Packagist', 'npm']
   const preferred = packageManagerOf(files['package.json'])
   const sources = [...SOURCES.filter(s => s.manager === preferred), ...SOURCES.filter(s => s.manager !== preferred)]
-    .filter(s => (options.ecosystems ?? ['Packagist', 'npm']).includes(s.ecosystem) && files[s.lockfile])
+    .filter(s => ecosystems.includes(s.ecosystem) && files[s.lockfile])
 
   const ignoreIds = read('composer.json', files['composer.json'], parseComposerIgnores, problems) ?? []
   const lockfiles: LockfileResult[] = []
@@ -152,6 +156,10 @@ export async function planProject(files: ProjectFiles, options: ProjectOptions):
       ...plan.unresolved.map(f => action('unresolved', f, { blockedBy: f.blockedBy })),
       ...plan.unfixed.map(f => action('unfixed', { ...f, target: null, closes: [] })),
     )
+  }
+
+  if (ecosystems.includes('npm') && files['bun.lockb'] && !files['bun.lock'] && !lockfiles.some(l => l.ecosystem === 'npm')) {
+    problems.push({ file: 'bun.lockb', message: BINARY_BUN_LOCKFILE_MESSAGE })
   }
 
   const sorted = actions.toSorted((a, b) => ACTION_KINDS.indexOf(a.kind) - ACTION_KINDS.indexOf(b.kind)

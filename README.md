@@ -24,7 +24,7 @@ Missing a source? [Request it](https://github.com/knecht-works/bote/issues/new?t
 npx @knecht-works/bote check
 ```
 
-Reads `composer.lock`, `package-lock.json`, `pnpm-lock.yaml` and `yarn.lock` in the current directory, downloads the notices once, matches locally and exits with `1` when a finding reaches the chosen severity.
+Reads `composer.lock`, `bun.lock`, `pnpm-lock.yaml`, `yarn.lock` and `package-lock.json` in the current directory, downloads the notices once, matches locally and exits with `1` when a finding reaches the chosen severity. If only a binary `bun.lockb` is present, it exits with `2` and asks to migrate with `bun install --save-text-lockfile`.
 
 | Option | Meaning |
 |---|---|
@@ -72,7 +72,7 @@ const plan = await planUpdates('Packagist', packages, await loadNotices(), { roo
 - `unresolved`: fixes that depend on a package the registry does not know, such as one from a private repository or a branch
 - `unfixed`: packages without a fixed release
 
-Lockfiles of npm (`package-lock.json`), pnpm (`pnpm-lock.yaml`, lockfile 5 to 9) and yarn (`yarn.lock`, classic and 2+) are read, as is `composer.lock`. yarn keeps every locked package that still fits, even on an update, so in a yarn project `transitive` lists fixes that resolving the package and the packages that require it again brings (remove their entries from `yarn.lock` and run `yarn install`). yarn.lock does not tell dev packages apart.
+Lockfiles of npm (`package-lock.json`), pnpm (`pnpm-lock.yaml`, lockfile 5 to 9), yarn (`yarn.lock`, classic and 2+) and Bun (`bun.lock`, text lockfile) are read, as is `composer.lock`. yarn keeps every locked package that still fits, even on an update, so in a yarn project `transitive` lists fixes that resolving the package and the packages that require it again brings (remove their entries from `yarn.lock` and run `yarn install`). yarn.lock does not tell dev packages apart. In Bun 1.4+, `bun update` updates both direct and transitive dependencies within their ranges; older Bun versions only updated direct dependencies. Binary `bun.lockb` files are not parsed; migrate them to `bun.lock` with `bun install --save-text-lockfile`.
 
 `platform` is the PHP version and extensions to resolve against, like Composer's `config.platform`; `parseManifest` reads it from there. With `dev: false` only production fixes are planned, while dev packages still constrain them. When the release that closes everything is out of reach, the plan falls back to one that closes part of it and lists the rest under `open`.
 
@@ -89,7 +89,7 @@ A large lockfile computes for seconds. A server plans with `createPlanner().plan
 
 `watchNotices` loads the notices once and keeps the list current over the stream; `since` replays what came after a sequence number through `onNotice`, so a service can catch up after a restart.
 
-`planProject` takes the files of the project root (`PROJECT_FILES` lists them, missing ones can be left out) and does the rest: it picks one lockfile per ecosystem the way the package managers do, preferring the one `packageManager` in package.json names, reads the manifest and the ids `composer.json` ignores, and plans each with `planUpdates`. Composer dev packages are left out, since they never reach production, while a Node build bundles its devDependencies. The result has:
+`planProject` takes the files of the project root (`PROJECT_FILES` lists the text files to read, missing ones can be left out; `PRESENCE_FILES` lists binary files like `bun.lockb` where a boolean suffices) and does the rest: it picks one lockfile per ecosystem the way the package managers do, preferring the one `packageManager` in package.json names, reads the manifest and the ids `composer.json` ignores, and plans each with `planUpdates`. If only `bun.lockb` exists for the npm ecosystem, `problems` reports it with the `bun install --save-text-lockfile` hint. Composer dev packages are left out, since they never reach production, while a Node build bundles its devDependencies. The result has:
 
 - `issues`: every open issue once, worst first
 - `actions`: what to do, sorted by kind (`update`, `refresh`, `blocked`, `unresolved`, `unfixed`) and severity, each with the issue ids it `closes` and leaves `open`
