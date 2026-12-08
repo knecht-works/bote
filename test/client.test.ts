@@ -200,7 +200,54 @@ describe('client against a running server', () => {
     it('exits with 2 when there is nothing to check', async () => {
       const { code, stdout } = await cli(mkdtempSync(join(tmpdir(), 'bote-empty-')))
       expect(code).toBe(2)
-      expect(stdout).toContain('No composer.lock, package-lock.json, pnpm-lock.yaml or yarn.lock')
+      expect(stdout).toContain('No composer.lock, package-lock.json, pnpm-lock.yaml, yarn.lock or bun.lock')
+    })
+
+    it('checks a Bun project and ignores a stale package-lock.json beside bun.lock', async () => {
+      answer = [{
+        sourceId: 'GHSA-npm-1',
+        kind: 'advisory',
+        packages: [{ ecosystem: 'npm', name: 'zod', affected: '< 3.24.2', patched: '3.24.2' }],
+        severity: 'high',
+        ids: ['GHSA-npm-1'],
+        cwes: [],
+        title: 'Issue in zod',
+        url: 'https://example.test/GHSA-npm-1',
+        publishedAt: '2026-10-07T10:00:00Z',
+        updatedAt: null,
+        withdrawnAt: null,
+      }]
+      await collectNow()
+
+      const affected = mkdtempSync(join(tmpdir(), 'bote-bun-affected-'))
+      writeFileSync(join(affected, 'bun.lock'), JSON.stringify({
+        lockfileVersion: 1,
+        workspaces: { '': { name: 'app', dependencies: { zod: '^3.24.0' } } },
+        packages: { zod: ['zod@3.24.1', '', {}, 'sha512-x'] },
+      }))
+      const bad = await cli(affected)
+      expect(bad.code).toBe(1)
+      expect(bad.stdout).toContain('HIGH     zod@3.24.1')
+
+      const withStaleNpm = mkdtempSync(join(tmpdir(), 'bote-bun-stale-'))
+      writeFileSync(join(withStaleNpm, 'bun.lock'), JSON.stringify({
+        lockfileVersion: 1,
+        workspaces: { '': { name: 'app', dependencies: { zod: '^3.24.0' } } },
+        packages: { zod: ['zod@3.24.2', '', {}, 'sha512-x'] },
+      }))
+      writeFileSync(join(withStaleNpm, 'package-lock.json'), JSON.stringify({
+        lockfileVersion: 3,
+        packages: { '': {}, 'node_modules/zod': { version: '3.24.1' } },
+      }))
+      expect((await cli(withStaleNpm)).code).toBe(0)
+    })
+
+    it('exits with 2 and a migration hint when only binary bun.lockb exists', async () => {
+      const directory = mkdtempSync(join(tmpdir(), 'bote-bun-lockb-'))
+      writeFileSync(join(directory, 'bun.lockb'), Buffer.from([0x00, 0x01, 0x02]))
+      const { code, stdout } = await cli(directory)
+      expect(code).toBe(2)
+      expect(stdout).toContain('bun install --save-text-lockfile')
     })
   })
 })

@@ -35,6 +35,11 @@ const composerLock = (packages: { name: string; version: string; require?: Recor
 const packageLock = (packages: Record<string, { version: string; dependencies?: Record<string, string>; dev?: boolean }>) =>
   JSON.stringify({ lockfileVersion: 3, packages: { '': {}, ...Object.fromEntries(Object.entries(packages).map(([name, p]) => [`node_modules/${name}`, p])) } })
 
+const bunLock = (
+  deps: Record<string, string>,
+  packages: Record<string, [string, string, Record<string, unknown>, string]>,
+) => JSON.stringify({ lockfileVersion: 1, workspaces: { '': { name: 'app', dependencies: deps } }, packages })
+
 describe('planProject', () => {
   const files = {
     'composer.json': JSON.stringify({ 'require': { 'vendor/app': '^1.0' }, 'require-dev': { 'vendor/tool': '^1.0' }, 'config': { audit: { ignore: ['IGNORED'] } } }),
@@ -113,6 +118,76 @@ describe('planProject', () => {
     expect(plan.actions.map(a => a.kind)).toEqual(['blocked'])
     expect(plan.closable).toEqual([])
   })
+
+  it('plans a Bun project with direct updates and transitive refreshes', async () => {
+    const plan = await planProject({
+      'package.json': JSON.stringify({ dependencies: { app: '^1.0.0' } }),
+      'bun.lock': bunLock({ app: '^1.0.0' }, {
+        app: ['app@1.0.0', '', { dependencies: { sub: '^1.0.0' } }, 'sha512-a'],
+        sub: ['sub@1.0.0', '', {}, 'sha512-b'],
+      }),
+    }, {
+      versions: registry({
+        app: [{ version: '1.0.0', requires: { sub: '^1.0.0' } }, { version: '1.1.0', requires: { sub: '^1.0.0' } }],
+        sub: [{ version: '1.0.0', requires: {} }, { version: '1.0.1', requires: {} }],
+      }),
+      notices: [
+        notice('APP-1', 'app', '<1.1.0', '1.1.0', 'npm', 'high'),
+        notice('SUB-1', 'sub', '<1.0.1', '1.0.1', 'npm', 'moderate'),
+      ],
+    })
+    expect(plan.lockfiles).toEqual([{ manager: 'bun', ecosystem: 'npm', lockfile: 'bun.lock', command: 'bun update' }])
+    expect(plan.problems).toEqual([])
+    expect(plan.actions).toEqual([
+      { kind: 'update', manager: 'bun', package: 'app', installed: '1.0.0', target: '1.1.0', severity: 'high', closes: ['APP-1'], open: [], brings: [] },
+      { kind: 'refresh', manager: 'bun', package: 'sub', installed: '1.0.0', target: '1.0.1', severity: 'moderate', closes: ['SUB-1'], open: [] },
+    ])
+    expect(plan.closable).toEqual(['APP-1', 'SUB-1'])
+  })
+
+  it('prefers bun.lock over a stale package-lock.json and honors packageManager: bun', async () => {
+    const withStaleNpm = await planProject({
+      'package.json': JSON.stringify({ dependencies: { lib: '^1.0.0' } }),
+      'bun.lock': bunLock({ lib: '^1.0.0' }, { lib: ['lib@1.0.1', '', {}, 'sha512-a'] }),
+      'package-lock.json': packageLock({ lib: { version: '1.0.0' } }),
+    }, {
+      versions: registry({ lib: [{ version: '1.0.0', requires: {} }, { version: '1.0.1', requires: {} }] }),
+      notices: [notice('LIB-1', 'lib', '<1.0.1', '1.0.1', 'npm')],
+    })
+    expect(withStaleNpm.lockfiles.map(l => l.manager)).toEqual(['bun'])
+    expect(withStaleNpm.actions).toEqual([])
+
+    const preferredBun = await planProject({
+      'package.json': JSON.stringify({ packageManager: 'bun@1.4.0', dependencies: { lib: '^1.0.0' } }),
+      'bun.lock': bunLock({ lib: '^1.0.0' }, { lib: ['lib@1.0.1', '', {}, 'sha512-a'] }),
+      'pnpm-lock.yaml': 'not read',
+    }, {
+      versions: registry({ lib: [{ version: '1.0.1', requires: {} }] }),
+      notices: [],
+    })
+    expect(preferredBun.lockfiles.map(l => l.manager)).toEqual(['bun'])
+    expect(preferredBun.problems).toEqual([])
+  })
+
+  it('reports binary bun.lockb as a problem when no text npm lockfile is present', async () => {
+    const onlyBinary = await planProject({ 'package.json': '{}', 'bun.lockb': true }, { versions, notices: [] })
+    expect(onlyBinary.lockfiles).toEqual([])
+    expect(onlyBinary.problems).toEqual([{
+      file: 'bun.lockb',
+      message: expect.stringContaining('bun install --save-text-lockfile'),
+    }])
+
+    const withText = await planProject({
+      'package.json': '{}',
+      'bun.lock': bunLock({}, {}),
+      'bun.lockb': true,
+    }, { versions, notices: [] })
+    expect(withText.lockfiles.map(l => l.manager)).toEqual(['bun'])
+    expect(withText.problems).toEqual([])
+
+    const packagistOnly = await planProject({ 'bun.lockb': true }, { versions, notices: [], ecosystems: ['Packagist'] })
+    expect(packagistOnly.problems).toEqual([])
+  })
 })
 
 describe('affects', () => {
@@ -132,6 +207,7 @@ describe('createPlanner', () => {
     const plan = await planner.plan(files, { notices: [] })
     expect(plan.lockfiles.map(l => l.manager)).toEqual(['composer'])
     expect((await planner.plan({ 'composer.lock': '{' }, { notices: [] })).problems.map(p => p.file)).toEqual(['composer.lock'])
+    expect((await planner.plan({ 'bun.lockb': true }, { notices: [] })).problems.map(p => p.file)).toEqual(['bun.lockb'])
     planner.close()
   })
 })

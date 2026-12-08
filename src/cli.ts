@@ -4,8 +4,9 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { loadNotices } from './client/load.ts'
 import { parseComposerIgnores } from './lockfile/composer.ts'
-import { parseLockfile } from './lockfile/index.ts'
+import { BINARY_BUN_LOCKFILE_MESSAGE, parseLockfile } from './lockfile/index.ts'
 import { match } from './match/match.ts'
+import { packageManagerOf, SOURCES } from './project/project.ts'
 import type { MatchResult, Severity } from './types.ts'
 
 const USAGE = `Usage: bote check [dir] [options]
@@ -55,8 +56,22 @@ async function main(): Promise<number> {
   }
 
   const directory = positionals[1] ?? '.'
-  const lockfiles = ['composer.lock', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock'].map(name => join(directory, name)).filter(path => existsSync(path))
-  if (lockfiles.length === 0) throw new Error(`No composer.lock, package-lock.json, pnpm-lock.yaml or yarn.lock found in ${directory}`)
+  const packageJson = join(directory, 'package.json')
+  const preferred = existsSync(packageJson) ? packageManagerOf(readFileSync(packageJson, 'utf8')) : null
+  const ordered = [...SOURCES.filter(s => s.manager === preferred), ...SOURCES.filter(s => s.manager !== preferred)]
+  const lockfiles: string[] = []
+  const seen = new Set<string>()
+  for (const source of ordered) {
+    if (seen.has(source.ecosystem)) continue
+    const path = join(directory, source.lockfile)
+    if (!existsSync(path)) continue
+    seen.add(source.ecosystem)
+    lockfiles.push(path)
+  }
+  if (lockfiles.length === 0) {
+    if (existsSync(join(directory, 'bun.lockb'))) throw new Error(BINARY_BUN_LOCKFILE_MESSAGE)
+    throw new Error(`No composer.lock, package-lock.json, pnpm-lock.yaml, yarn.lock or bun.lock found in ${directory}`)
+  }
   const packages = lockfiles.flatMap(path => parseLockfile(path, readFileSync(path, 'utf8')))
   const composerJson = join(directory, 'composer.json')
   const ignoreIds = existsSync(composerJson) ? parseComposerIgnores(readFileSync(composerJson, 'utf8')) : []
