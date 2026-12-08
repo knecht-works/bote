@@ -1,5 +1,11 @@
 # @knecht-works/bote
 
+## 0.3.0
+
+### Minor Changes
+
+- [#7](https://github.com/knecht-works/bote/pull/7) [`b9ca956`](https://github.com/knecht-works/bote/commit/b9ca956722d54dfb6369c867b96dee7e62284626) Thanks [@samuelreichor](https://github.com/samuelreichor)! - Bun projects with text `bun.lock` lockfiles are supported in `parseLockfile`, `planProject` and `bote check`, including workspaces, `npm:` aliases, scoped packages and `packageManager: "bun@..."` selection. Projects that only have a binary `bun.lockb` can report its presence via `files['bun.lockb'] = true` (listed in `PRESENCE_FILES`) without downloading binary content, and receive a problem entry pointing to `bun install --save-text-lockfile`.
+
 ## 0.2.1
 
 ### Patch Changes
