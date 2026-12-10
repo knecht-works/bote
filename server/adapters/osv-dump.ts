@@ -60,11 +60,13 @@ export const osvDump: Adapter<OsvDumpConfig> = {
     const list = await http.get(`${BASE}/${ecosystem}/modified_id.csv`, { conditional: true })
     if (list === null) return null
 
+    const lines = list.body.split('\n').filter(line => line !== '')
+    if (lines.length === 0) throw new Error(`OSV change list for ${ecosystem} is empty`)
+
     const since = cursor === null ? 0 : Date.parse(cursor)
     const ids: string[] = []
     let newest: string | null = null
-    for (const line of list.body.split('\n')) {
-      if (line === '') continue
+    for (const line of lines) {
       const comma = line.indexOf(',')
       const modified = line.slice(0, comma)
       const id = line.slice(comma + 1).trim()
@@ -74,7 +76,8 @@ export const osvDump: Adapter<OsvDumpConfig> = {
       newest ??= modified
       if (idPrefixes.some(prefix => id.startsWith(prefix))) ids.push(id)
     }
-    if (newest === null) throw new Error(`OSV change list for ${ecosystem} is empty`)
+    // The list is served with max-age=3600, so a cache can hand out a copy older than the cursor.
+    if (newest === null) return null
 
     const bodies = await fetchAll(http, ids.map(id => `${BASE}/${ecosystem}/${id}.json`))
     const payload = bodies.map(body => JSON.parse(body) as unknown)

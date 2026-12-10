@@ -402,4 +402,14 @@ describe('osv adapter', () => {
     expect(fetched).toEqual({ payload: [{ id: 'GHSA-new' }], cursor: '2026-11-24T22:45:04.2Z' })
     expect(http.requested).toEqual([`${base}/modified_id.csv`, `${base}/GHSA-new.json`])
   })
+
+  it('reports no change when a cached change list is older than the cursor', async () => {
+    const http = fakeHttp({ [`${base}/modified_id.csv`]: { body: '2026-11-20T00:00:00Z,GHSA-old\n' } })
+    expect(await osvDump.fetch(config, { http, cursor: '2026-11-22T00:00:00Z' })).toBeNull()
+  })
+
+  it('fails on an empty change list', async () => {
+    const http = fakeHttp({ [`${base}/modified_id.csv`]: { body: '' } })
+    await expect(osvDump.fetch(config, { http, cursor: '2026-11-22T00:00:00Z' })).rejects.toThrow('OSV change list for Packagist is empty')
+  })
 })
