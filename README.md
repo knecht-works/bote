@@ -41,16 +41,24 @@ Ids listed in `config.policy.advisories.ignore-id` or `config.audit.ignore` of y
 ```ts
 import { loadNotices, match, parseLockfile, subscribe } from '@knecht-works/bote'
 
-const packages = parseLockfile('composer.lock', lockfileContent)
+const packages = [
+  ...parseLockfile('composer.lock', composerLock),
+  ...parseLockfile('package-lock.json', packageLock),
+]
 const notices = await loadNotices()
 const { findings, skipped } = match(packages, notices)
 
 subscribe({
   since: lastSeenSeq,
-  onNotice: notice => recheckProjectsUsing(notice),
+  onNotice: (notice) => {
+    const { findings } = match(packages, [notice])
+    if (findings.length > 0) report(findings)
+  },
   onError: error => console.error(error),
 })
 ```
+
+The stream sends every notice to every client. To follow one project, match each notice against its packages as above: only notices that hit an installed version produce findings, and the server still never learns which packages you use.
 
 A notice is either an advisory (a confirmed vulnerability with an id) or a release signal (a vendor marked a release as a security release, affected versions are derived). A finding has the status `affected`, `ignored` or `unknown`. `unknown` means the vendor's version range could not be read, so the package is reported instead of silently passed. Installed versions that cannot be compared, such as `dev-main`, are listed in `skipped`.
 
