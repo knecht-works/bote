@@ -21,7 +21,7 @@ const db = openDb(join(dataDir, 'bote.sqlite'))
 const sources = createSources(process.env)
 
 let published = renderFiles(db, publicUrl)
-const app = createApp({ db, sources, published: () => published })
+const app = createApp({ db, sources, published: () => published, maxStreamsPerIp: Number(process.env.BOTE_MAX_STREAMS_PER_IP) || undefined })
 
 const onChange = (changed: Notice[]) => {
   published = renderFiles(db, publicUrl)
