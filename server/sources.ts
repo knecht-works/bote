@@ -59,7 +59,7 @@ export function createSources(env: Record<string, string | undefined>): Source[]
     ...Object.entries(registries).map(([name, registry]) => defineSource(
       githubDiscovered,
       { registry, token: env.GITHUB_TOKEN },
-      { id: `github-discovered:${name}`, vendor: true, license: VENDOR_TEXT_LICENSE, snapshot: false, minIntervalMinutes: 60, enabled: Boolean(env.GITHUB_TOKEN) },
+      { id: `github-discovered:${name}`, vendor: true, license: VENDOR_TEXT_LICENSE, snapshot: false, minIntervalMinutes: 10, enabled: Boolean(env.GITHUB_TOKEN) },
     )),
 
     defineSource(
